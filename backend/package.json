@@ -1,0 +1,46 @@
+{
+  "name": "rich-farm-ayurveda-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rich Farm Ayurveda API",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "tsx src/scripts/seed-cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_ENV=test JWT_ACCESS_SECRET=test-access-secret-which-is-long-enough JWT_REFRESH_SECRET=test-refresh-secret-which-is-long-enough SEED_ON_BOOT=false RAZORPAY_KEY_ID=rzp_test_key RAZORPAY_KEY_SECRET=test-razorpay-secret tsx --test tests/**/*.test.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.940.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.2.1",
+    "express-validator": "^7.3.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.20.1",
+    "multer": "^2.0.2",
+    "nodemailer": "^7.0.11",
+    "winston": "^3.18.3"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.23",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.10.1",
+    "@types/nodemailer": "^7.0.4",
+    "@types/supertest": "^6.0.3",
+    "mongodb-memory-server": "^10.3.0",
+    "supertest": "^7.1.4",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
