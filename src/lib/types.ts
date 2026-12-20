@@ -117,3 +117,7 @@ export const CATEGORIES = [
   { value: 'skin', label: 'Skin Care' },
   { value: 'general', label: 'General' },
 ];
+
+export function categoryLabel(value: string): string {
+  return CATEGORIES.find((c) => c.value === value)?.label ?? value;
+}

@@ -37,7 +37,7 @@ test('razorpay signature check accepts the matching hmac', () => {
 test('admin login, customer otp signup, order payment, stock and tracking', async () => {
   const adminLogin = await request(app)
     .post('/api/auth/login')
-    .send({ email: 'admin@richfarmauyurveda.com', password: 'Admin@1234' });
+    .send({ email: 'admin@richfarmayurveda.com', password: 'Admin@1234' });
   assert.equal(adminLogin.status, 200);
   const adminToken = adminLogin.body.data.accessToken as string;
 

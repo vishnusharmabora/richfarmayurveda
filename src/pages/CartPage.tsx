@@ -5,6 +5,8 @@ import { useCart } from '../context/CartContext';
 import { api, ApiError } from '../lib/api';
 import { Coupon } from '../lib/types';
 import Footer from '../components/Footer';
+import SmartImage from '../components/SmartImage';
+import { BotanicalPanel } from '../components/brand/Botanical';
 
 export default function CartPage() {
   const { items, updateQty, removeFromCart, subtotal } = useCart();
@@ -45,21 +47,26 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen pt-24 flex flex-col items-center justify-center gap-6 px-4">
-        <div className="text-7xl">🛒</div>
-        <h2 className="text-2xl font-bold text-gray-700">Your cart is empty</h2>
-        <p className="text-gray-400 text-center">Discover our authentic Ayurvedic products and start your wellness journey</p>
-        <Link to="/products" className="bg-green-700 hover:bg-green-800 text-white font-bold px-8 py-3 rounded-xl transition-colors flex items-center gap-2">
-          <ShoppingBag size={18} /> Browse Products
+      <div className="flex min-h-[70vh] flex-col items-center justify-center px-5 py-20 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-green-50 text-green-700">
+          <ShoppingBag size={32} strokeWidth={1.3} />
+        </span>
+        <h1 className="mt-8 font-display text-4xl font-light text-green-950 md:text-5xl">
+          Your bag is <em className="text-gold-600">empty</em>
+        </h1>
+        <p className="mt-3 max-w-sm text-ink-muted">Discover authentic Ayurvedic remedies and begin your wellness ritual.</p>
+        <Link to="/products" className="btn-primary mt-10">
+          Browse the apothecary <ArrowRight size={18} />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-20 bg-gray-50">
+    <div className="min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="font-display text-3xl font-bold text-gray-800 mb-8">Shopping Cart</h1>
+        <p className="eyebrow">Your selection</p>
+        <h1 className="mt-3 mb-10 font-display text-5xl font-light text-green-950">Your bag</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Cart items */}
@@ -67,19 +74,22 @@ export default function CartPage() {
             {items.map(({ product, qty }) => (
               <div key={product.id} className="bg-white rounded-2xl p-4 shadow-sm flex gap-4 animate-fade-in">
                 <Link to={`/products/${product.id}`} className="flex-shrink-0">
-                  <img
-                    src={product.images[0] || ''}
-                    alt={product.name_en}
-                    className="w-24 h-24 rounded-xl object-cover"
-                  />
+                  <div className="h-28 w-24 overflow-hidden rounded-t-full rounded-b-xl bg-ivory-200">
+                    <SmartImage
+                      src={product.images[0]}
+                      alt={product.name_en}
+                      className="h-full w-full object-cover"
+                      fallback={<BotanicalPanel tone="#33512E" />}
+                    />
+                  </div>
                 </Link>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2">
                     <div>
-                      <Link to={`/products/${product.id}`} className="font-semibold text-gray-800 hover:text-green-700 transition-colors line-clamp-1">
+                      <Link to={`/products/${product.id}`} className="font-display text-lg text-green-950 hover:text-green-700 transition-colors line-clamp-1">
                         {product.name_en}
                       </Link>
-                      <p className="text-xs text-gray-400">{product.name_hi}</p>
+                      <p className="font-deva text-sm text-ink-muted">{product.name_hi}</p>
                     </div>
                     <button onClick={() => removeFromCart(product.id)} className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0">
                       <Trash2 size={18} />

@@ -30,8 +30,8 @@ export const OTP_MAX_ATTEMPTS = 5;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 
 export const DEFAULT_SETTINGS: Record<string, string> = {
-  store_name: 'Rich Farm Auyurveda',
-  upi_id: 'richfarmauyurveda@upi',
+  store_name: 'Rich Farm Ayurveda',
+  upi_id: 'richfarmayurveda@upi',
   upi_qr_url: '',
   free_delivery_min: String(FREE_DELIVERY_MIN),
 };

@@ -80,9 +80,11 @@ function App() {
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
               <Route path="/track" element={<OrderTrackingPage />} />
-              <Route path="/login" element={<LoginPage />} />
               <Route path="/account" element={<AccountPage />} />
             </Route>
+
+            {/* Full-screen sign in / register */}
+            <Route path="/login" element={<LoginPage />} />
 
             {/* Admin */}
             <Route path="/admin" element={<AdminLoginPage />} />

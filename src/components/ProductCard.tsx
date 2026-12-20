@@ -1,75 +1,94 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Star } from 'lucide-react';
-import { Product } from '../lib/types';
+import { Check, Plus } from 'lucide-react';
+import { Product, categoryLabel } from '../lib/types';
 import { useCart } from '../context/CartContext';
+import SmartImage from './SmartImage';
+import { BotanicalPanel } from './brand/Botanical';
 
 interface Props {
   product: Product;
+  index?: number;
 }
 
-export default function ProductCard({ product }: Props) {
+const TONES = ['#33512E', '#885B1F', '#5C7F4D', '#6A461A', '#46673B'];
+
+export default function ProductCard({ product, index = 0 }: Props) {
   const { addToCart } = useCart();
-  const discount = Math.round(((product.mrp - product.price) / product.mrp) * 100);
-  const image = product.images[0] || 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600';
+  const [added, setAdded] = useState(false);
+  const discount = product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0;
+  const soldOut = product.stock === 0;
+  const tone = TONES[index % TONES.length];
+
+  function handleAdd() {
+    addToCart(product);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm hover-lift group overflow-hidden border border-gray-100 animate-fade-in">
-      <Link to={`/products/${product.id}`} className="block relative overflow-hidden">
-        <img
-          src={image}
+    <article className="group flex flex-col">
+      <Link
+        to={`/products/${product.id}`}
+        className="relative block aspect-[4/5] arch bg-ivory-200 transition-shadow duration-500 group-hover:shadow-lift"
+      >
+        <SmartImage
+          src={product.images[0]}
           alt={product.name_en}
-          className="w-full h-52 object-cover group-hover:scale-105 transition-transform duration-500"
+          tone={tone}
+          className="h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.06]"
+          fallback={<BotanicalPanel tone={tone} />}
         />
-        {discount > 0 && (
-          <span className="absolute top-3 left-3 bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-            {discount}% OFF
+
+        {discount > 0 && !soldOut && (
+          <span className="chip absolute left-1/2 top-[13%] -translate-x-1/2 bg-ivory-50/95 text-clay shadow-sm">
+            Save {discount}%
           </span>
         )}
-        {product.stock <= 5 && product.stock > 0 && (
-          <span className="absolute top-3 right-3 bg-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+        {product.stock > 0 && product.stock <= 5 && (
+          <span className="chip absolute bottom-4 left-4 bg-green-950/80 text-ivory-50 backdrop-blur">
             Only {product.stock} left
           </span>
         )}
-        {product.stock === 0 && (
-          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-            <span className="bg-white text-gray-800 font-bold px-4 py-2 rounded-full text-sm">Out of Stock</span>
+        {soldOut && (
+          <div className="absolute inset-0 flex items-center justify-center bg-ivory/60 backdrop-blur-[2px]">
+            <span className="chip bg-ink text-ivory-50">Sold out</span>
           </div>
         )}
       </Link>
 
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-1">
-          <Link to={`/products/${product.id}`}>
-            <h3 className="font-semibold text-gray-800 leading-snug hover:text-green-700 transition-colors line-clamp-1">
-              {product.name_en}
-            </h3>
-          </Link>
-        </div>
-        <p className="text-xs text-gray-400 mb-2">{product.name_hi}</p>
-
-        <div className="flex items-center gap-1 mb-3">
-          {[...Array(5)].map((_, i) => (
-            <Star key={i} size={12} className="fill-gold-500 text-gold-500" />
-          ))}
-          <span className="text-xs text-gray-400 ml-1">(4.8)</span>
+      <div className="flex flex-1 flex-col pt-5">
+        <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-700">
+          <span>No. {String(index + 1).padStart(2, '0')}</span>
+          <span className="h-px w-4 bg-gold-600/40" />
+          <span className="truncate">{categoryLabel(product.category)}</span>
         </div>
 
-        <div className="flex items-center gap-2 mb-4">
-          <span className="text-lg font-bold text-green-700">₹{product.price}</span>
-          {product.mrp > product.price && (
-            <span className="text-sm text-gray-400 line-through">₹{product.mrp}</span>
-          )}
-        </div>
+        <Link to={`/products/${product.id}`} className="mt-2">
+          <h3 className="font-display text-lg font-medium leading-snug text-green-950 transition-colors group-hover:text-green-700 sm:text-xl">
+            {product.name_en}
+          </h3>
+        </Link>
+        {product.name_hi && <p className="mt-0.5 font-deva text-sm text-ink-muted">{product.name_hi}</p>}
 
-        <button
-          onClick={() => addToCart(product)}
-          disabled={product.stock === 0}
-          className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm"
-        >
-          <ShoppingCart size={16} />
-          {product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
-        </button>
+        <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-xl font-semibold text-green-900">₹{product.price}</span>
+            {product.mrp > product.price && <span className="text-sm text-ink-muted line-through">₹{product.mrp}</span>}
+          </div>
+          <button
+            onClick={handleAdd}
+            disabled={soldOut}
+            aria-label={`Add ${product.name_en} to bag`}
+            className={`flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
+              added ? 'bg-gold-500 text-green-950' : 'bg-green-900 text-ivory-50 hover:bg-green-700'
+            }`}
+          >
+            {added ? <Check size={16} /> : <Plus size={16} />}
+            <span className="hidden sm:inline">{added ? 'Added' : 'Add'}</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

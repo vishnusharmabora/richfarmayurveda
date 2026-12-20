@@ -66,11 +66,11 @@ export default function OrderTrackingPage() {
   }
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen">
       {/* Header */}
       <div className="bg-hero-gradient py-14">
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <h1 className="font-display text-4xl font-bold text-white mb-2">Track Your Order</h1>
+          <h1 className="font-display text-5xl font-light text-ivory-50 mb-2">Track Your Order</h1>
           <p className="text-green-200 mb-8">Enter your Order ID to see live status updates</p>
 
           <div className="flex gap-3">

@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ShoppingCart, ArrowLeft, Plus, Minus, Shield, Star, CheckCircle } from 'lucide-react';
+import { useParams, Link } from 'react-router-dom';
+import { ShoppingBag, Plus, Minus, Check, Leaf, Truck, ShieldCheck, FlaskConical, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api';
-import { Product } from '../lib/types';
+import { Product, categoryLabel } from '../lib/types';
+import { SITE } from '../lib/site';
 import { useCart } from '../context/CartContext';
 import Footer from '../components/Footer';
+import SmartImage from '../components/SmartImage';
+import { BotanicalPanel } from '../components/brand/Botanical';
 
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { addToCart, items } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
-  const [addedMsg, setAddedMsg] = useState(false);
+  const [added, setAdded] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
   useEffect(() => {
     if (!id) return;
+    setLoading(true);
+    setActiveImage(0);
+    setQty(1);
     api<Product>(`/products/${id}`)
       .then(setProduct)
       .catch(() => setProduct(null))
@@ -26,57 +31,86 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-green-600 border-t-transparent rounded-full animate-spin" />
+      <div className="container-site grid gap-14 py-14 lg:grid-cols-2">
+        <div className="aspect-[4/5] arch animate-shimmer" />
+        <div className="space-y-4 pt-8">
+          <div className="h-3 w-1/4 rounded animate-shimmer" />
+          <div className="h-12 w-3/4 rounded animate-shimmer" />
+          <div className="h-6 w-1/3 rounded animate-shimmer" />
+          <div className="h-24 rounded animate-shimmer" />
+        </div>
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen pt-24 flex flex-col items-center justify-center gap-4">
-        <p className="text-xl text-gray-600">Product not found</p>
-        <Link to="/products" className="text-green-700 font-semibold underline">Browse all products</Link>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-5 text-center">
+        <p className="font-display text-3xl text-green-950">We couldn’t find that remedy</p>
+        <Link to="/products" className="btn-outline">
+          Browse all products
+        </Link>
       </div>
     );
   }
 
-  const discount = Math.round(((product.mrp - product.price) / product.mrp) * 100);
-  const cartItem = items.find(i => i.product.id === product.id);
+  const discount = product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0;
+  const cartItem = items.find((i) => i.product.id === product.id);
+  const images = product.images.length > 0 ? product.images : [''];
 
   function handleAddToCart() {
     if (!product) return;
     addToCart(product, qty);
-    setAddedMsg(true);
-    setTimeout(() => setAddedMsg(false), 2000);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
   }
 
   return (
-    <div className="min-h-screen pt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-green-700 hover:text-green-800 mb-6 font-medium">
-          <ArrowLeft size={18} /> Back
-        </button>
+    <div className="min-h-screen">
+      <div className="container-site pb-24 pt-8">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-1.5 text-[12px] text-ink-muted" aria-label="Breadcrumb">
+          <Link to="/" className="hover:text-green-900">Home</Link>
+          <ChevronRight size={12} />
+          <Link to="/products" className="hover:text-green-900">Shop</Link>
+          <ChevronRight size={12} />
+          <Link to={`/products?category=${product.category}`} className="hover:text-green-900">
+            {categoryLabel(product.category)}
+          </Link>
+          <ChevronRight size={12} />
+          <span className="truncate text-ink">{product.name_en}</span>
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-          {/* Images */}
-          <div>
-            <div className="bg-white rounded-2xl overflow-hidden shadow-sm mb-3">
-              <img
-                src={product.images[activeImage] || 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600'}
+        <div className="mt-10 grid gap-14 lg:grid-cols-2 lg:gap-20">
+          {/* Gallery */}
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <div className="relative mx-auto aspect-[4/5] max-w-[560px] arch bg-ivory-200 shadow-lift">
+              <SmartImage
+                key={activeImage}
+                src={images[activeImage]}
                 alt={product.name_en}
-                className="w-full h-80 md:h-[420px] object-cover"
+                loading="eager"
+                className="h-full w-full object-cover animate-fade-in"
+                fallback={<BotanicalPanel tone="#33512E" />}
               />
+              {discount > 0 && (
+                <span className="chip absolute left-1/2 top-[10%] -translate-x-1/2 bg-ivory-50 text-clay shadow-sm">
+                  Save {discount}%
+                </span>
+              )}
             </div>
             {product.images.length > 1 && (
-              <div className="flex gap-2">
+              <div className="mt-5 flex justify-center gap-3">
                 {product.images.map((img, i) => (
                   <button
-                    key={i}
+                    key={img + i}
                     onClick={() => setActiveImage(i)}
-                    className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${activeImage === i ? 'border-green-600' : 'border-transparent'}`}
+                    aria-label={`Show image ${i + 1}`}
+                    className={`h-20 w-16 overflow-hidden rounded-t-full rounded-b-lg border-2 transition-all ${
+                      activeImage === i ? 'border-gold-500 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <img src={img} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -85,49 +119,31 @@ export default function ProductDetailPage() {
 
           {/* Details */}
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase">
-                {product.category}
-              </span>
-              <span className="flex items-center gap-1 bg-green-50 text-green-700 text-xs px-3 py-1 rounded-full font-medium">
-                <Shield size={12} /> 100% Natural
-              </span>
-            </div>
+            <p className="eyebrow">{categoryLabel(product.category)}</p>
+            <h1 className="mt-4 font-display text-4xl font-light leading-[1.05] text-green-950 md:text-6xl">{product.name_en}</h1>
+            {product.name_hi && <p className="mt-3 font-deva text-2xl text-gold-700">{product.name_hi}</p>}
 
-            <h1 className="font-display text-3xl font-bold text-gray-800 mb-1">{product.name_en}</h1>
-            <p className="text-lg text-gray-400 mb-4" style={{ fontFamily: 'system-ui' }}>{product.name_hi}</p>
-
-            <div className="flex items-center gap-1 mb-4">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} size={16} className="fill-gold-500 text-gold-500" />
-              ))}
-              <span className="text-sm text-gray-500 ml-1">4.8 (124 reviews)</span>
-            </div>
-
-            <div className="flex items-baseline gap-3 mb-6">
-              <span className="text-4xl font-bold text-green-700">₹{product.price}</span>
+            <div className="mt-8 flex items-baseline gap-4 border-y border-ink/10 py-6">
+              <span className="font-display text-4xl font-medium text-green-900">₹{product.price}</span>
               {product.mrp > product.price && (
                 <>
-                  <span className="text-xl text-gray-400 line-through">₹{product.mrp}</span>
-                  <span className="bg-green-600 text-white text-sm font-bold px-3 py-1 rounded-full">
-                    {discount}% OFF
-                  </span>
+                  <span className="text-lg text-ink-muted line-through">₹{product.mrp}</span>
+                  <span className="text-sm font-semibold text-clay">You save ₹{product.mrp - product.price}</span>
                 </>
               )}
+              <span className="ml-auto text-[12px] text-ink-muted">Inclusive of all taxes</span>
             </div>
 
-            <p className="text-gray-600 leading-relaxed mb-2">{product.description_en}</p>
-            {product.description_hi && (
-              <p className="text-gray-400 text-sm mb-6" style={{ fontFamily: 'system-ui' }}>{product.description_hi}</p>
-            )}
+            <p className="mt-8 text-[17px] leading-relaxed text-ink-soft">{product.description_en}</p>
+            {product.description_hi && <p className="mt-4 font-deva text-lg leading-relaxed text-ink-muted">{product.description_hi}</p>}
 
             {product.benefits.length > 0 && (
-              <div className="mb-6">
-                <h3 className="font-semibold text-gray-800 mb-3">Key Benefits</h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {product.benefits.map(b => (
-                    <li key={b} className="flex items-start gap-2 text-sm text-gray-600">
-                      <CheckCircle size={16} className="text-green-600 flex-shrink-0 mt-0.5" />
+              <div className="mt-10">
+                <h2 className="eyebrow">Why it helps</h2>
+                <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                  {product.benefits.map((b) => (
+                    <li key={b} className="flex items-start gap-3 text-[15px] text-ink-soft">
+                      <Leaf size={16} strokeWidth={1.6} className="mt-1 flex-shrink-0 text-green-600" />
                       {b}
                     </li>
                   ))}
@@ -135,59 +151,70 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Qty + CTA */}
-            {product.stock > 0 ? (
-              <div className="space-y-4">
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-gray-700">Quantity:</span>
-                  <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden">
-                    <button
-                      onClick={() => setQty(q => Math.max(1, q - 1))}
-                      className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 transition-colors"
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <span className="w-12 text-center font-semibold text-gray-800">{qty}</span>
-                    <button
-                      onClick={() => setQty(q => Math.min(product.stock, q + 1))}
-                      className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 transition-colors"
-                    >
-                      <Plus size={16} />
+            {/* Quantity + actions */}
+            <div className="mt-12">
+              {product.stock > 0 ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center rounded-full border border-ink/15 bg-ivory-50">
+                      <button
+                        onClick={() => setQty((q) => Math.max(1, q - 1))}
+                        className="flex h-14 w-12 items-center justify-center text-ink-soft hover:text-green-900"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span className="w-8 text-center font-semibold tabular-nums">{qty}</span>
+                      <button
+                        onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
+                        className="flex h-14 w-12 items-center justify-center text-ink-soft hover:text-green-900"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                    <button onClick={handleAddToCart} className={`flex-1 !py-4 ${added ? 'btn-gold' : 'btn-primary'}`}>
+                      {added ? <Check size={18} /> : <ShoppingBag size={18} />}
+                      {added ? 'Added to your bag' : `Add to bag · ₹${product.price * qty}`}
                     </button>
                   </div>
-                  <span className="text-xs text-gray-400">{product.stock} in stock</span>
+                  <div className="mt-4 flex items-center justify-between text-[13px] text-ink-muted">
+                    <span>
+                      {product.stock <= 5 ? (
+                        <span className="font-semibold text-clay">Only {product.stock} left</span>
+                      ) : (
+                        'In stock, ready to ship'
+                      )}
+                    </span>
+                    {cartItem && (
+                      <Link to="/cart" className="link-underline text-green-900">
+                        View bag ({cartItem.qty})
+                      </Link>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-2xl bg-ivory-200 p-5 text-center font-semibold text-ink-soft">
+                  Sold out. A fresh batch is on its way.
                 </div>
-
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleAddToCart}
-                    className="flex-1 flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 text-white font-bold py-4 rounded-xl transition-all hover:shadow-md"
-                  >
-                    <ShoppingCart size={20} />
-                    {addedMsg ? '✓ Added to Cart!' : 'Add to Cart'}
-                  </button>
-                  <Link
-                    to="/cart"
-                    className="flex-1 flex items-center justify-center gap-2 border-2 border-green-700 text-green-700 hover:bg-green-700 hover:text-white font-bold py-4 rounded-xl transition-all text-center"
-                  >
-                    {cartItem ? `View Cart (${cartItem.qty})` : 'Go to Cart'}
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-600 text-center font-semibold">
-                Out of Stock
-              </div>
-            )}
-
-            {/* Trust badges */}
-            <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t border-gray-100">
-              {['100% Natural', 'Lab Tested', 'Eco-Friendly', 'Free Delivery ₹499+'].map(badge => (
-                <span key={badge} className="text-xs bg-green-50 text-green-700 border border-green-200 px-3 py-1.5 rounded-full font-medium">
-                  ✓ {badge}
-                </span>
-              ))}
+              )}
             </div>
+
+            {/* Promises */}
+            <ul className="mt-12 divide-y divide-ink/10 border-y border-ink/10">
+              {[
+                { icon: Leaf, title: '100% natural', desc: 'No synthetic chemicals or preservatives' },
+                { icon: FlaskConical, title: 'Lab tested', desc: 'Every batch checked for purity and safety' },
+                { icon: Truck, title: 'Free delivery', desc: `On orders above ₹${SITE.freeDeliveryMin}, across India` },
+                { icon: ShieldCheck, title: 'Secure payment', desc: 'UPI, cards and netbanking via Razorpay' },
+              ].map(({ icon: Icon, title, desc }) => (
+                <li key={title} className="flex items-center gap-4 py-4">
+                  <Icon size={20} strokeWidth={1.4} className="flex-shrink-0 text-gold-600" />
+                  <span className="font-display text-[17px] text-green-950">{title}</span>
+                  <span className="ml-auto text-right text-[13px] text-ink-muted">{desc}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

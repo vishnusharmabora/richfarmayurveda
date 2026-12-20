@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Save } from 'lucide-react';
+import { Plus, Pencil, Trash2, Save, Ticket, Copy, Check } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { Coupon } from '../../lib/types';
-import AdminSidebar from '../../components/AdminSidebar';
+import AdminLayout from '../../components/admin/AdminLayout';
+import { EmptyState, Field, Modal, Spinner, StatusBadge } from '../../components/admin/ui';
 
 const emptyForm = {
   code: '', type: 'percentage' as 'percentage' | 'flat',
   value: '', min_order: '', expiry_date: '', usage_limit: '',
   is_active: true,
 };
+
+function isExpired(c: Coupon) {
+  return Boolean(c.expiry_date && new Date(c.expiry_date) < new Date(new Date().toDateString()));
+}
 
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -18,11 +23,15 @@ export default function AdminCouponsPage() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
 
   async function loadCoupons() {
-    const data = await api<Coupon[]>('/coupons');
-    setCoupons(data);
-    setLoading(false);
+    try {
+      const data = await api<Coupon[]>('/coupons');
+      setCoupons(data);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { loadCoupons(); }, []);
@@ -38,7 +47,7 @@ export default function AdminCouponsPage() {
     setEditId(c.id);
     setForm({
       code: c.code, type: c.type, value: String(c.value), min_order: String(c.min_order),
-      expiry_date: c.expiry_date || '', usage_limit: c.usage_limit ? String(c.usage_limit) : '',
+      expiry_date: c.expiry_date ? c.expiry_date.slice(0, 10) : '', usage_limit: c.usage_limit ? String(c.usage_limit) : '',
       is_active: c.is_active,
     });
     setError('');
@@ -48,6 +57,7 @@ export default function AdminCouponsPage() {
   async function handleSave() {
     if (!form.code || !form.value) { setError('Code and value are required'); return; }
     setSaving(true);
+    setError('');
     const payload = {
       code: form.code.toUpperCase().trim(),
       type: form.type,
@@ -83,131 +93,157 @@ export default function AdminCouponsPage() {
     loadCoupons();
   }
 
+  function copy(code: string) {
+    navigator.clipboard?.writeText(code).catch(() => undefined);
+    setCopied(code);
+    setTimeout(() => setCopied(''), 1500);
+  }
+
+  const activeCount = coupons.filter(c => c.is_active && !isExpired(c)).length;
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <AdminSidebar />
-      <main className="flex-1 p-6 overflow-auto">
-        <div className="flex items-center justify-between mb-6">
+    <AdminLayout
+      title="Coupons"
+      subtitle={`${activeCount} active of ${coupons.length}`}
+      actions={
+        <button onClick={openCreate} className="admin-btn-primary">
+          <Plus size={16} /> New coupon
+        </button>
+      }
+    >
+      {loading ? (
+        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-52 rounded-3xl animate-shimmer" />)}
+        </div>
+      ) : coupons.length === 0 ? (
+        <div className="admin-card">
+          <EmptyState
+            icon={<Ticket size={22} strokeWidth={1.5} />}
+            title="No coupons yet"
+            text="Create a code customers can use at checkout."
+            action={<button onClick={openCreate} className="admin-btn-primary"><Plus size={16} /> New coupon</button>}
+          />
+        </div>
+      ) : (
+        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+          {coupons.map(c => {
+            const expired = isExpired(c);
+            const live = c.is_active && !expired;
+            const usedPct = c.usage_limit ? Math.min(100, Math.round((c.used_count / c.usage_limit) * 100)) : 0;
+            return (
+              <article key={c.id} className={`relative flex overflow-hidden rounded-3xl shadow-sm transition-shadow hover:shadow-soft ${live ? 'bg-ivory-50' : 'bg-ivory-200/60'}`}>
+                {/* Stub */}
+                <div className={`flex w-28 flex-shrink-0 flex-col items-center justify-center px-3 text-center ${live ? 'bg-green-900 text-ivory-50' : 'bg-ivory-300 text-ink-soft'}`}>
+                  <p className="font-display text-4xl font-light leading-none">
+                    {c.type === 'percentage' ? `${c.value}%` : `₹${c.value}`}
+                  </p>
+                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.25em] opacity-70">off</p>
+                </div>
+                {/* Perforation */}
+                <div className="relative w-0 border-l-2 border-dashed border-ink/10">
+                  <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-ivory" />
+                  <span className="absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-ivory" />
+                </div>
+                {/* Body */}
+                <div className="flex min-w-0 flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <button onClick={() => copy(c.code)} className="group flex items-center gap-2 font-mono text-lg font-bold tracking-wider text-green-950" title="Copy code">
+                      {c.code}
+                      {copied === c.code ? <Check size={14} className="text-green-600" /> : <Copy size={13} className="text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" />}
+                    </button>
+                    <StatusBadge status={expired ? 'expired' : c.is_active ? 'active' : 'inactive'} className={expired ? '!bg-clay-50 !text-clay-600' : ''} />
+                  </div>
+                  <dl className="mt-3 space-y-1 text-[13px] text-ink-muted">
+                    <div className="flex justify-between"><dt>Min. order</dt><dd className="text-ink">{c.min_order > 0 ? `₹${c.min_order}` : 'None'}</dd></div>
+                    <div className="flex justify-between">
+                      <dt>Expires</dt>
+                      <dd className={expired ? 'text-clay' : 'text-ink'}>
+                        {c.expiry_date ? new Date(c.expiry_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never'}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3">
+                    <div className="flex justify-between text-[12px] text-ink-muted">
+                      <span>Used</span>
+                      <span className="tabular-nums text-ink">{c.used_count} / {c.usage_limit ?? '∞'}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/[0.07]">
+                      <div className="h-full rounded-full bg-gold-500" style={{ width: c.usage_limit ? `${usedPct}%` : `${Math.min(100, c.used_count)}%` }} />
+                    </div>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between pt-4">
+                    <button
+                      onClick={() => toggleActive(c)}
+                      role="switch"
+                      aria-checked={c.is_active}
+                      aria-label={c.is_active ? 'Pause coupon' : 'Activate coupon'}
+                      className={`relative h-6 w-11 rounded-full transition-colors ${c.is_active ? 'bg-green-700' : 'bg-ivory-300'}`}
+                    >
+                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${c.is_active ? 'left-[22px]' : 'left-0.5'}`} />
+                    </button>
+                    <div className="flex gap-1">
+                      <button onClick={() => openEdit(c)} className="admin-icon-btn" aria-label={`Edit ${c.code}`}><Pencil size={15} /></button>
+                      <button onClick={() => handleDelete(c.id)} className="admin-icon-btn hover:!bg-clay-50 hover:!text-clay" aria-label={`Delete ${c.code}`}><Trash2 size={15} /></button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={showModal}
+        title={editId ? 'Edit coupon' : 'New coupon'}
+        onClose={() => setShowModal(false)}
+        footer={
+          <>
+            {error && <p className="mr-auto self-center text-sm text-clay">{error}</p>}
+            <button onClick={() => setShowModal(false)} className="admin-btn-ghost">Cancel</button>
+            <button onClick={handleSave} disabled={saving} className="admin-btn-primary">
+              {saving ? <Spinner /> : <Save size={16} />}
+              {editId ? 'Save changes' : 'Create coupon'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <Field label="Code *">
+            <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="SUMMER20"
+              className="admin-input font-mono text-base uppercase tracking-wider" />
+          </Field>
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Coupons</h1>
-            <p className="text-gray-500 text-sm">{coupons.length} coupons</p>
-          </div>
-          <button onClick={openCreate} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white font-semibold px-4 py-2.5 rounded-xl transition-colors">
-            <Plus size={18} /> Create Coupon
-          </button>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  {['Code', 'Type', 'Discount', 'Min Order', 'Expiry', 'Used / Limit', 'Status', 'Actions'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-gray-500 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  [...Array(3)].map((_, i) => <tr key={i}><td colSpan={8} className="px-4 py-3"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td></tr>)
-                ) : coupons.map(c => (
-                  <tr key={c.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-3 font-mono font-bold text-green-700">{c.code}</td>
-                    <td className="px-4 py-3 capitalize text-gray-600">{c.type}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-800">
-                      {c.type === 'percentage' ? `${c.value}%` : `₹${c.value}`}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{c.min_order > 0 ? `₹${c.min_order}` : '—'}</td>
-                    <td className="px-4 py-3 text-gray-600">{c.expiry_date || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600">{c.used_count} / {c.usage_limit ?? '∞'}</td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => toggleActive(c)}
-                        className={`text-xs font-semibold px-3 py-1 rounded-full transition-colors ${c.is_active ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
-                        {c.is_active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => openEdit(c)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-                          <Pencil size={16} />
-                        </button>
-                        <button onClick={() => handleDelete(c.id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {!loading && coupons.length === 0 && (
-                  <tr><td colSpan={8} className="text-center py-12 text-gray-400">No coupons yet</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {showModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl w-full max-w-md">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <h2 className="font-bold text-gray-800">{editId ? 'Edit Coupon' : 'Create Coupon'}</h2>
-                <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
-              </div>
-              <div className="p-6 space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Coupon Code *</label>
-                  <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="SUMMER20"
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400 font-mono uppercase" />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                    <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value as 'percentage' | 'flat' }))}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
-                      <option value="percentage">Percentage (%)</option>
-                      <option value="flat">Flat (₹)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Value *</label>
-                    <input type="number" value={form.value} onChange={e => setForm(f => ({ ...f, value: e.target.value }))} placeholder={form.type === 'percentage' ? '15' : '50'}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Min. Order (₹)</label>
-                    <input type="number" value={form.min_order} onChange={e => setForm(f => ({ ...f, min_order: e.target.value }))} placeholder="299"
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Usage Limit</label>
-                    <input type="number" value={form.usage_limit} onChange={e => setForm(f => ({ ...f, usage_limit: e.target.value }))} placeholder="∞ unlimited"
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Expiry Date</label>
-                  <input type="date" value={form.expiry_date} onChange={e => setForm(f => ({ ...f, expiry_date: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
-                </div>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={form.is_active} onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4 accent-green-600" />
-                  <span className="text-sm font-medium text-gray-700">Active</span>
-                </label>
-                {error && <p className="text-red-500 text-sm">{error}</p>}
-              </div>
-              <div className="px-6 pb-6 flex justify-end gap-3">
-                <button onClick={() => setShowModal(false)} className="px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 text-sm font-medium">Cancel</button>
-                <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-green-300 text-white font-semibold px-5 py-2.5 rounded-xl text-sm">
-                  {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Save size={16} />}
-                  {editId ? 'Update' : 'Create'}
+            <p className="admin-label">Discount type</p>
+            <div className="grid grid-cols-2 gap-2 rounded-full bg-ivory-200/70 p-1">
+              {(['percentage', 'flat'] as const).map(t => (
+                <button key={t} type="button" onClick={() => setForm(f => ({ ...f, type: t }))}
+                  className={`rounded-full py-2 text-sm font-medium transition-all ${form.type === t ? 'bg-ivory-50 text-green-950 shadow-sm' : 'text-ink-muted'}`}>
+                  {t === 'percentage' ? 'Percentage %' : 'Flat ₹'}
                 </button>
-              </div>
+              ))}
             </div>
           </div>
-        )}
-      </main>
-    </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={form.type === 'percentage' ? 'Percent off *' : 'Rupees off *'}>
+              <input type="number" min={0} value={form.value} onChange={e => setForm(f => ({ ...f, value: e.target.value }))} placeholder={form.type === 'percentage' ? '15' : '50'} className="admin-input" />
+            </Field>
+            <Field label="Min. order ₹">
+              <input type="number" min={0} value={form.min_order} onChange={e => setForm(f => ({ ...f, min_order: e.target.value }))} placeholder="299" className="admin-input" />
+            </Field>
+            <Field label="Usage limit" hint="Empty = unlimited">
+              <input type="number" min={0} value={form.usage_limit} onChange={e => setForm(f => ({ ...f, usage_limit: e.target.value }))} placeholder="100" className="admin-input" />
+            </Field>
+            <Field label="Expires on" hint="Empty = never">
+              <input type="date" value={form.expiry_date} onChange={e => setForm(f => ({ ...f, expiry_date: e.target.value }))} className="admin-input" />
+            </Field>
+          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-2xl bg-ivory-200/60 px-5 py-4">
+            <span className="text-sm font-semibold text-ink">Active</span>
+            <input type="checkbox" checked={form.is_active} onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))} className="h-5 w-5 accent-green-700" />
+          </label>
+        </div>
+      </Modal>
+    </AdminLayout>
   );
 }

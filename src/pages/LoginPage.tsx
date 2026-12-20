@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Eye, EyeOff, Leaf, ArrowLeft, CheckCircle, KeyRound } from 'lucide-react';
+import { Mail, Lock, User, Phone, Eye, EyeOff, ArrowLeft, CheckCircle, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { Coupon } from '../lib/types';
+import { IMAGES } from '../lib/site';
+import SmartImage from '../components/SmartImage';
+import { LogoImage } from '../components/brand/Logo';
+import { BotanicalPanel } from '../components/brand/Botanical';
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset' | 'otp';
 
@@ -115,231 +119,253 @@ export default function LoginPage() {
     }
   }
 
+  const inputCls = 'w-full rounded-xl border border-ink/10 bg-white/70 py-2.5 pl-10 pr-4 text-[15px] text-ink placeholder:text-ink-muted/60 transition focus:border-green-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-green-600/10';
+  const iconCls = 'pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted/70';
+  const labelCls = 'mb-1.5 block text-[13px] font-medium text-ink/80';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-white px-4 py-20">
-      <div className="w-full max-w-md">
+    <div className="flex h-[100dvh] overflow-hidden bg-ivory">
+      {/* Image side (desktop) */}
+      <aside className="relative hidden w-1/2 overflow-hidden lg:block">
+        <SmartImage
+          src={IMAGES.login}
+          alt="Ayurvedic herbs"
+          loading="eager"
+          className="absolute inset-0 h-full w-full object-cover"
+          fallback={<BotanicalPanel tone="#263E24" />}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-green-950/90 via-green-950/25 to-green-950/10" />
+        <Link
+          to="/"
+          className="absolute left-8 top-8 inline-flex items-center gap-2 rounded-full bg-ivory-50/90 px-4 py-2 text-sm font-medium text-green-950 shadow-soft backdrop-blur transition hover:bg-ivory-50"
+        >
+          <ArrowLeft size={15} /> Back to store
+        </Link>
+        <div className="absolute inset-x-0 bottom-0 p-12 text-ivory-50 xl:p-14">
+          <p className="eyebrow !text-gold-300">Rich Farm Ayurveda</p>
+          <p className="mt-4 max-w-md font-display text-4xl font-light leading-tight xl:text-[2.75rem]">
+            Your daily ritual, <em className="text-gold-300">remembered</em>.
+          </p>
+          <p className="mt-4 max-w-sm text-sm text-ivory-200/80">
+            Sign in to track orders, save your address and check out in seconds.
+          </p>
+        </div>
+      </aside>
 
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link to="/">
-            <img
-              src="/WhatsApp_Image_2026-06-14_at_2.54.44_PM.jpeg"
-              alt="Rich Farm Auyurveda"
-              className="h-24 w-auto object-contain mx-auto mb-4"
-            />
+      {/* Form side */}
+      <main className="flex w-full flex-col overflow-y-auto lg:w-1/2">
+        <div className="flex items-center justify-between px-5 pt-5 lg:hidden">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-green-800">
+            <ArrowLeft size={15} /> Store
           </Link>
-          <h1 className="font-display text-2xl font-bold text-gray-800">
-            {mode === 'login' && 'Welcome Back'}
-            {mode === 'register' && 'Create Account'}
-            {mode === 'otp' && 'Verify email'}
-            {mode === 'forgot' && 'Reset Password'}
-            {mode === 'reset' && 'Set New Password'}
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">
-            {mode === 'login' && 'Sign in to your account'}
-            {mode === 'register' && 'Join the wellness community'}
-            {mode === 'otp' && `We sent a 6-digit code to ${form.email}`}
-            {mode === 'forgot' && "We'll send a reset link to your email"}
-            {mode === 'reset' && 'Choose a strong new password'}
-          </p>
         </div>
 
-        {redirect?.message && (mode === 'login' || mode === 'register') && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-700 text-sm px-4 py-3 rounded-xl mb-4 text-center">
-            {redirect.message}
-          </div>
-        )}
-
-        {/* Login / Register tabs (only for those two modes) */}
-        {(mode === 'login' || mode === 'register') && (
-          <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
-            {(['login', 'register'] as const).map(m => (
-              <button
-                key={m}
-                onClick={() => switchLoginRegister(m)}
-                className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                  mode === m ? 'bg-white shadow text-green-700' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                {m === 'login' ? 'Login' : 'Register'}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
-
-          {/* ── Register fields ── */}
-          {mode === 'register' && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-                <div className="relative">
-                  <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input value={form.name} onChange={e => update('name', e.target.value)}
-                    placeholder="Your full name"
-                    className="w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
-                <div className="relative">
-                  <Phone size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input value={form.phone}
-                    onChange={e => update('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit mobile number"
-                    className="w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-                </div>
-                <p className="text-xs text-gray-400 mt-1">Required for order updates</p>
-              </div>
-            </>
-          )}
-
-          {mode === 'otp' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">OTP *</label>
-              <div className="relative">
-                <KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  inputMode="numeric"
-                  value={form.otp}
-                  onChange={e => update('otp', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="6-digit code"
-                  className="w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl tracking-[0.4em] text-center font-semibold focus:outline-none focus:ring-2 focus:ring-green-400"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  setError('');
-                  const { error } = await resendSignupOtp(form.email);
-                  if (error) { setError(error); return; }
-                  setSuccess('A new code was sent.');
-                }}
-                className="text-xs text-green-700 hover:underline font-medium mt-2"
-              >
-                Resend OTP
-              </button>
-            </div>
-          )}
-
-          {/* ── Email (login / register / forgot) ── */}
-          {mode !== 'reset' && mode !== 'otp' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input type="email" value={form.email} onChange={e => update('email', e.target.value)}
-                  placeholder="your@email.com"
-                  className="w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-              </div>
-            </div>
-          )}
-
-          {/* ── Password (login / register) ── */}
-          {(mode === 'login' || mode === 'register') && (
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-sm font-medium text-gray-700">Password *</label>
-                {mode === 'login' && (
-                  <button type="button" onClick={() => { setMode('forgot'); setError(''); setSuccess(''); }}
-                    className="text-xs text-green-700 hover:underline font-medium">
-                    Forgot password?
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input type={showPass ? 'text' : 'password'} value={form.password}
-                  onChange={e => update('password', e.target.value)}
-                  placeholder={mode === 'register' ? 'Min. 6 characters' : 'Enter password'}
-                  className="w-full pl-9 pr-10 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-                <button type="button" onClick={() => setShowPass(s => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ── New password fields (reset mode) ── */}
-          {mode === 'reset' && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">New Password *</label>
-                <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input type={showNewPass ? 'text' : 'password'} value={form.newPassword}
-                    onChange={e => update('newPassword', e.target.value)}
-                    placeholder="Min. 6 characters"
-                    className="w-full pl-9 pr-10 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-                  <button type="button" onClick={() => setShowNewPass(s => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password *</label>
-                <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input type="password" value={form.confirmPassword}
-                    onChange={e => update('confirmPassword', e.target.value)}
-                    placeholder="Repeat your new password"
-                    className="w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400" />
-                </div>
-              </div>
-            </>
-          )}
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl">
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-xl">
-              <CheckCircle size={16} className="flex-shrink-0" />
-              <span>{success}</span>
-            </div>
-          )}
-
-          <button type="submit" disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-green-300 text-white font-bold py-3.5 rounded-xl transition-colors mt-2">
-            {loading
-              ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              : mode === 'login' ? <><Leaf size={16} /> Sign In</>
-              : mode === 'register' ? <><Leaf size={16} /> Send OTP</>
-              : mode === 'otp' ? <><Leaf size={16} /> Verify & Create Account</>
-              : mode === 'forgot' ? 'Send Reset Link'
-              : 'Update Password'
-            }
-          </button>
-        </form>
-
-        {/* Back / toggle links */}
-        <div className="text-center mt-4 space-y-2">
-          {(mode === 'forgot' || mode === 'reset' || mode === 'otp') ? (
-            <button onClick={() => { setMode(mode === 'otp' ? 'register' : 'login'); setError(''); setSuccess(''); setForm(f => ({ ...f, otp: '' })); }}
-              className="flex items-center gap-1 text-sm text-gray-500 hover:text-green-700 mx-auto transition-colors">
-              <ArrowLeft size={14} /> {mode === 'otp' ? 'Back to Register' : 'Back to Login'}
-            </button>
-          ) : (
-            <p className="text-sm text-gray-500">
-              {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-              <button onClick={() => switchLoginRegister(mode === 'login' ? 'register' : 'login')}
-                className="text-green-700 font-semibold hover:underline">
-                {mode === 'login' ? 'Register' : 'Sign In'}
-              </button>
+        <div className="m-auto w-full max-w-[400px] px-5 py-6">
+          {/* Heading */}
+          <div className="mb-6 text-center">
+            <Link to="/" className="inline-block" aria-label="Rich Farm Ayurveda home">
+              <LogoImage className="mx-auto h-16 w-16 sm:h-20 sm:w-20" />
+            </Link>
+            <h1 className="mt-3 font-display text-[2rem] font-light leading-tight text-green-950">
+              {mode === 'login' && 'Welcome back'}
+              {mode === 'register' && 'Create account'}
+              {mode === 'otp' && 'Verify email'}
+              {mode === 'forgot' && 'Reset password'}
+              {mode === 'reset' && 'Set new password'}
+            </h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              {mode === 'login' && 'Sign in to your account'}
+              {mode === 'register' && 'Join the wellness community'}
+              {mode === 'otp' && <>We sent a 6-digit code to <span className="font-medium text-ink">{form.email}</span></>}
+              {mode === 'forgot' && "We'll send a reset link to your email"}
+              {mode === 'reset' && 'Choose a strong new password'}
             </p>
+          </div>
+
+          {redirect?.message && (mode === 'login' || mode === 'register') && (
+            <div className="mb-4 rounded-xl border border-gold-200 bg-gold-50 px-4 py-2.5 text-center text-sm text-gold-800">
+              {redirect.message}
+            </div>
           )}
 
-          <p className="text-xs text-gray-400">
-            <Link to="/" className="hover:text-green-600">← Back to home</Link>
-          </p>
+          {/* Login / Register tabs */}
+          {(mode === 'login' || mode === 'register') && (
+            <div className="relative mb-5 grid grid-cols-2 rounded-full bg-ivory-200/80 p-1">
+              <span
+                className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm transition-transform duration-300 ${mode === 'register' ? 'translate-x-full' : ''}`}
+                aria-hidden
+              />
+              {(['login', 'register'] as const).map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => switchLoginRegister(m)}
+                  className={`relative z-10 rounded-full py-2 text-sm font-semibold transition-colors ${mode === m ? 'text-green-900' : 'text-ink-muted hover:text-ink'}`}
+                >
+                  {m === 'login' ? 'Sign in' : 'Register'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {/* Register fields */}
+            {mode === 'register' && (
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls}>Full name</label>
+                  <div className="relative">
+                    <User size={16} className={iconCls} />
+                    <input value={form.name} onChange={e => update('name', e.target.value)}
+                      autoComplete="name" placeholder="Your name" className={inputCls} />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Phone</label>
+                  <div className="relative">
+                    <Phone size={16} className={iconCls} />
+                    <input value={form.phone} inputMode="numeric" autoComplete="tel"
+                      onChange={e => update('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="10-digit mobile" className={inputCls} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {mode === 'otp' && (
+              <div>
+                <div className="relative">
+                  <KeyRound size={16} className={iconCls} />
+                  <input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    value={form.otp}
+                    onChange={e => update('otp', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="••••••"
+                    className={`${inputCls} py-3.5 text-center text-lg font-semibold tracking-[0.5em]`}
+                  />
+                </div>
+                <p className="mt-2 text-center text-xs text-ink-muted">
+                  Didn't get it?{' '}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setError('');
+                      const { error } = await resendSignupOtp(form.email);
+                      if (error) { setError(error); return; }
+                      setSuccess('A new code was sent.');
+                    }}
+                    className="font-semibold text-green-800 hover:underline"
+                  >
+                    Resend code
+                  </button>
+                </p>
+              </div>
+            )}
+
+            {/* Email (login / register / forgot) */}
+            {mode !== 'reset' && mode !== 'otp' && (
+              <div>
+                <label className={labelCls}>Email</label>
+                <div className="relative">
+                  <Mail size={16} className={iconCls} />
+                  <input type="email" value={form.email} onChange={e => update('email', e.target.value)}
+                    autoComplete="email" placeholder="you@example.com" className={inputCls} />
+                </div>
+              </div>
+            )}
+
+            {/* Password (login / register) */}
+            {(mode === 'login' || mode === 'register') && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="block text-[13px] font-medium text-ink/80">Password</label>
+                  {mode === 'login' && (
+                    <button type="button" onClick={() => { setMode('forgot'); setError(''); setSuccess(''); }}
+                      className="text-xs font-medium text-green-800 hover:underline">
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock size={16} className={iconCls} />
+                  <input type={showPass ? 'text' : 'password'} value={form.password}
+                    onChange={e => update('password', e.target.value)}
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                    placeholder={mode === 'register' ? 'At least 6 characters' : 'Your password'}
+                    className={`${inputCls} pr-11`} />
+                  <button type="button" onClick={() => setShowPass(s => !s)} aria-label={showPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted/70 hover:text-ink">
+                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* New password (reset) */}
+            {mode === 'reset' && (
+              <>
+                <div>
+                  <label className={labelCls}>New password</label>
+                  <div className="relative">
+                    <Lock size={16} className={iconCls} />
+                    <input type={showNewPass ? 'text' : 'password'} value={form.newPassword}
+                      onChange={e => update('newPassword', e.target.value)}
+                      autoComplete="new-password" placeholder="At least 6 characters" className={`${inputCls} pr-11`} />
+                    <button type="button" onClick={() => setShowNewPass(s => !s)} aria-label={showNewPass ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted/70 hover:text-ink">
+                      {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Confirm password</label>
+                  <div className="relative">
+                    <Lock size={16} className={iconCls} />
+                    <input type="password" value={form.confirmPassword}
+                      onChange={e => update('confirmPassword', e.target.value)}
+                      autoComplete="new-password" placeholder="Repeat your new password" className={inputCls} />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <div className="rounded-xl border border-clay/25 bg-clay-50 px-4 py-2.5 text-sm text-clay-600">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
+                <CheckCircle size={16} className="flex-shrink-0" />
+                <span>{success}</span>
+              </div>
+            )}
+
+            <button type="submit" disabled={loading} className="btn-primary !mt-5 w-full justify-center disabled:opacity-60">
+              {loading
+                ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                : mode === 'login' ? 'Sign in'
+                : mode === 'register' ? 'Send verification code'
+                : mode === 'otp' ? 'Verify & create account'
+                : mode === 'forgot' ? 'Send reset link'
+                : 'Update password'}
+            </button>
+          </form>
+
+          {/* Back links */}
+          {(mode === 'forgot' || mode === 'reset' || mode === 'otp') && (
+            <button
+              onClick={() => { setMode(mode === 'otp' ? 'register' : 'login'); setError(''); setSuccess(''); setForm(f => ({ ...f, otp: '' })); }}
+              className="mx-auto mt-5 flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-green-800"
+            >
+              <ArrowLeft size={14} /> {mode === 'otp' ? 'Back to register' : 'Back to sign in'}
+            </button>
+          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
