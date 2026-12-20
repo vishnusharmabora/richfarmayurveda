@@ -1,281 +1,326 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Leaf, Shield, Truck, RefreshCw, Tag, Search, ChevronRight } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, Leaf, ShieldCheck, Truck, RotateCcw, Search, Sprout } from 'lucide-react';
 import { api } from '../lib/api';
 import { Product } from '../lib/types';
+import { CATEGORY_TILES, HERBS, IMAGES, SITE } from '../lib/site';
 import ProductCard from '../components/ProductCard';
 import Footer from '../components/Footer';
+import SmartImage from '../components/SmartImage';
+import { BotanicalPanel, Flourish, Seal, Sprig } from '../components/brand/Botanical';
+
+function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-2xl">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="mt-4 font-display text-4xl font-light leading-[1.05] text-green-950 md:text-[3.4rem]">{title}</h2>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [trackId, setTrackId] = useState('');
 
   useEffect(() => {
-    api<Product[]>('/products?limit=6')
+    api<Product[]>('/products?limit=8')
       .then(setProducts)
-      .catch(() => setProducts([]));
+      .catch(() => setProducts([]))
+      .finally(() => setLoading(false));
   }, []);
 
-  const trustItems = [
-    { icon: Leaf, text: '100% Natural' },
-    { icon: Truck, text: 'Free Delivery above ₹499' },
-    { icon: Shield, text: 'UPI Accepted' },
-    { icon: RefreshCw, text: 'Easy Returns' },
-  ];
+  function track(e: FormEvent) {
+    e.preventDefault();
+    navigate(`/track${trackId.trim() ? `?id=${encodeURIComponent(trackId.trim())}` : ''}`);
+  }
 
   return (
     <div className="min-h-screen">
-      {/* Hero */}
-      <section className="relative min-h-[90vh] flex flex-col justify-center bg-hero-gradient overflow-hidden">
-        {/* Animated decorative orbs */}
-        <div className="absolute top-20 right-10 w-72 h-72 rounded-full bg-green-500/25 blur-3xl animate-float" />
-        <div className="absolute bottom-32 left-10 w-96 h-96 rounded-full bg-green-900/35 blur-3xl animate-float-delay" />
-        <div className="absolute top-1/2 left-1/3 w-40 h-40 rounded-full bg-gold-500/15 blur-2xl animate-float-slow" />
-        <div className="absolute top-1/4 right-1/4 w-24 h-24 rounded-full bg-white/5 blur-xl animate-float" />
-
-        {/* Dot pattern overlay */}
-        <div className="absolute inset-0 opacity-[0.04]" style={{
-          backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-          backgroundSize: '40px 40px'
-        }} />
-
-        {/* ── Main content ── */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-10 relative z-10 flex-1 flex items-center w-full">
-          <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-
-            {/* ── Left: text ── */}
-            <div>
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6 animate-fade-in">
-                <Leaf size={14} className="text-gold-400" />
-                <span className="text-white text-sm font-medium">Authentic Ayurvedic Products</span>
-              </div>
-
-              <h1
-                className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight mb-4 animate-slide-up"
-                style={{ animationDelay: '100ms' }}
-              >
-                Nature's Power,
-                <span className="text-shimmer block">At Your Door</span>
-              </h1>
-
-              <p
-                className="text-2xl text-green-100 mb-3 font-light animate-slide-up"
-                style={{ fontFamily: 'system-ui', animationDelay: '200ms' }}
-              >
-                प्रकृति की शक्ति, आपके घर तक
-              </p>
-
-              <p
-                className="text-green-200 text-lg mb-8 leading-relaxed animate-slide-up"
-                style={{ animationDelay: '300ms' }}
-              >
-                Discover the ancient wisdom of Ayurveda with our 100% natural, ethically sourced herbal products crafted for modern wellness.
-              </p>
-
-              <div
-                className="flex flex-col sm:flex-row gap-4 animate-slide-up"
-                style={{ animationDelay: '400ms' }}
-              >
-                <Link
-                  to="/products"
-                  className="btn-glow inline-flex items-center justify-center gap-2 bg-gold-600 hover:bg-gold-700 text-white font-bold px-8 py-4 rounded-xl transition-all duration-200 hover:shadow-xl hover:-translate-y-1 text-lg group"
-                >
-                  Shop Now
-                  <ArrowRight size={20} className="transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-                <Link
-                  to="/track"
-                  className="inline-flex items-center justify-center gap-2 border-2 border-white/40 hover:border-white text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-white/10 hover:-translate-y-0.5"
-                >
-                  Track Order
-                </Link>
-              </div>
+      {/* ───────── Hero ───────── */}
+      <section className="relative overflow-hidden">
+        <Sprig className="pointer-events-none absolute -left-16 top-10 hidden h-[520px] text-green-900/[0.06] lg:block" />
+        <div className="container-site grid grid-cols-1 items-center gap-14 pb-20 pt-10 lg:grid-cols-12 lg:pb-28 lg:pt-14">
+          <div className="relative z-10 min-w-0 lg:col-span-6">
+            <div className="flex items-center gap-4 text-gold-700 animate-fade-in">
+              <Flourish />
+              <p className="eyebrow">Rooted in Ayurveda · Grown on our farm</p>
             </div>
 
-            {/* ── Right: visual composition ── */}
-            <div className="hidden lg:flex items-center justify-center relative h-[420px] animate-slide-up" style={{ animationDelay: '300ms' }}>
-              {/* Outer ring */}
-              <div className="absolute w-80 h-80 rounded-full border border-white/10 animate-float-slow" />
-              <div className="absolute w-96 h-96 rounded-full border border-white/5 animate-float-delay" />
+            <h1
+              className="mt-8 font-display text-[clamp(3rem,7.2vw,6.4rem)] font-light leading-[0.95] text-green-950 animate-slide-up"
+              style={{ animationDelay: '80ms' }}
+            >
+              Ancient remedies,
+              <br />
+              <em className="font-normal text-gold-600">grown</em> with care.
+            </h1>
 
-              {/* Central glowing orb */}
-              <div className="relative w-52 h-52 rounded-full bg-white/10 backdrop-blur-md border border-white/25 flex flex-col items-center justify-center shadow-2xl animate-float">
-                <span className="text-6xl mb-1">🌿</span>
-                <p className="text-white font-bold text-sm tracking-widest uppercase opacity-80">Rich Farm</p>
-                <p className="text-gold-400 text-xs tracking-wider mt-0.5">Pure · Natural · Trusted</p>
-              </div>
+            <p className="mt-6 font-deva text-2xl text-gold-700 animate-slide-up" style={{ animationDelay: '180ms' }}>
+              प्रकृति की शक्ति, आपके घर तक
+            </p>
 
-              {/* Floating feature badges */}
-              <div className="absolute top-6 right-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-white shadow-xl animate-float" style={{ animationDelay: '200ms' }}>
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🌱</span>
-                  <div>
-                    <p className="font-semibold text-sm leading-none">100% Natural</p>
-                    <p className="text-green-300 text-xs mt-0.5">No chemicals</p>
-                  </div>
-                </div>
-              </div>
+            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink-soft animate-slide-up" style={{ animationDelay: '260ms' }}>
+              Churnas, oils and daily blends made the traditional way, from herbs we grow and source with care.
+              Nothing synthetic, nothing hurried.
+            </p>
 
-              <div className="absolute bottom-10 right-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-white shadow-xl animate-float-delay">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🚚</span>
-                  <div>
-                    <p className="font-semibold text-sm leading-none">Fast Delivery</p>
-                    <p className="text-green-300 text-xs mt-0.5">Free above ₹499</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="absolute top-16 left-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-white shadow-xl animate-float-slow">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🏆</span>
-                  <div>
-                    <p className="font-semibold text-sm leading-none">Trusted</p>
-                    <p className="text-green-300 text-xs mt-0.5">500+ customers</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="absolute bottom-16 left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-white shadow-xl animate-float" style={{ animationDelay: '600ms' }}>
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">⭐</span>
-                  <div>
-                    <p className="font-semibold text-sm leading-none">4.9 Rating</p>
-                    <p className="text-green-300 text-xs mt-0.5">Avg. customer rating</p>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-10 flex flex-wrap items-center gap-6 animate-slide-up" style={{ animationDelay: '340ms' }}>
+              <Link to="/products" className="btn-primary group">
+                Shop the apothecary
+                <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+              <a href="#needs" className="link-underline text-sm text-green-900">
+                Find your ritual
+              </a>
             </div>
 
+            <ul className="mt-14 grid max-w-lg grid-cols-3 gap-4 border-t border-ink/10 pt-6 animate-fade-in" style={{ animationDelay: '500ms' }}>
+              {[
+                { icon: Sprout, label: 'Farm-grown herbs' },
+                { icon: Leaf, label: 'Small batches' },
+                { icon: Truck, label: 'Delivered across India' },
+              ].map(({ icon: Icon, label }) => (
+                <li key={label} className="flex flex-col gap-2 text-[13px] leading-snug text-ink-soft sm:flex-row sm:items-center">
+                  <Icon size={18} strokeWidth={1.5} className="flex-shrink-0 text-green-600" />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Composition */}
+          <div className="relative mx-auto w-full max-w-[520px] lg:col-span-6 lg:mr-0">
+            <div className="absolute -right-10 top-10 h-[85%] w-[85%] rounded-full bg-ivory-200" aria-hidden="true" />
+            <div className="relative ml-auto aspect-[4/5] w-[82%] arch shadow-lift animate-reveal">
+              <SmartImage
+                src={IMAGES.hero}
+                alt="Ayurvedic herbs and remedies from Rich Farm"
+                loading="eager"
+                className="h-full w-full object-cover"
+                fallback={<BotanicalPanel tone="#33512E" />}
+              />
+            </div>
+            <div
+              className="absolute -bottom-6 left-0 aspect-[3/4] w-[38%] arch border-[6px] border-ivory shadow-lift animate-slide-up"
+              style={{ animationDelay: '600ms' }}
+            >
+              <SmartImage
+                src={IMAGES.ritual}
+                alt="A daily Ayurvedic ritual"
+                className="h-full w-full object-cover"
+                fallback={<BotanicalPanel tone="#A97425" />}
+              />
+            </div>
+            <Seal className="absolute -left-2 top-4 h-28 w-28 drop-shadow-xl md:h-32 md:w-32" />
+            <div
+              className="absolute -right-2 bottom-12 rounded-2xl bg-ivory-50/95 px-5 py-4 shadow-lift backdrop-blur animate-float md:-right-6"
+            >
+              <p className="eyebrow !text-[10px]">Free delivery</p>
+              <p className="mt-1 font-display text-lg text-green-950">on orders above ₹{SITE.freeDeliveryMin}</p>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* ── Stats strip — pinned to the bottom of the hero ── */}
-        <div className="relative z-10 w-full border-t border-white/10 bg-black/20 backdrop-blur-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-            <div className="grid grid-cols-3 divide-x divide-white/20">
-              {[
-                { emoji: '🌿', value: '500+', label: 'Happy Customers', delay: '500ms' },
-                { emoji: '🌱', value: '50+',  label: 'Natural Products', delay: '600ms' },
-                { emoji: '⭐', value: '4.9',  label: 'Average Rating',   delay: '700ms' },
-              ].map(({ emoji, value, label, delay }) => (
-                <div
-                  key={label}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4 stat-slide"
-                  style={{ animationDelay: delay }}
-                >
-                  <span className="text-2xl sm:text-3xl leading-none">{emoji}</span>
-                  <div className="text-center sm:text-left">
-                    <p className="font-bold text-xl sm:text-2xl text-gold-400 leading-none">{value}</p>
-                    <p className="text-xs sm:text-sm text-green-200 mt-0.5">{label}</p>
-                  </div>
+      {/* ───────── Herb ticker ───────── */}
+      <section className="overflow-hidden bg-green-900 py-6 text-ivory-50" aria-label="Herbs we work with">
+        <div className="marquee">
+          {[...HERBS, ...HERBS].map((herb, i) => (
+            <div key={i} className="flex items-center gap-10 pr-10">
+              <span className="flex items-baseline gap-3 whitespace-nowrap">
+                <span className="font-display text-3xl font-light italic">{herb.en}</span>
+                <span className="font-deva text-base text-gold-300">{herb.hi}</span>
+              </span>
+              <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-gold-400" aria-hidden="true">
+                <path d="M6 0l6 6-6 6-6-6z" fill="currentColor" />
+              </svg>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────── Shop by need ───────── */}
+      <section id="needs" className="container-site scroll-mt-24 py-24 lg:py-32">
+        <SectionHeading
+          eyebrow="Shop by need"
+          title={
+            <>
+              Find the ritual your body <em className="text-gold-600">is asking for</em>.
+            </>
+          }
+        >
+          <Link to="/products" className="link-underline self-start text-sm text-green-900 md:self-auto">
+            Browse everything <ArrowUpRight size={16} />
+          </Link>
+        </SectionHeading>
+
+        <div className="-mx-5 mt-14 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 scrollbar-hide sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+          {CATEGORY_TILES.map((tile) => (
+            <Link
+              key={tile.value}
+              to={`/products?category=${tile.value}`}
+              className="group w-[62vw] flex-shrink-0 snap-start sm:w-[38vw] lg:w-auto"
+            >
+              <div className="aspect-[3/4] arch-full transition-shadow duration-500 group-hover:shadow-lift">
+                <SmartImage
+                  src={tile.image}
+                  alt={tile.label}
+                  className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
+                  fallback={<BotanicalPanel tone={tile.tone} />}
+                />
+              </div>
+              <div className="mt-5 flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-display text-xl text-green-950">{tile.label}</h3>
+                  <p className="mt-0.5 font-deva text-sm text-gold-700">{tile.hi}</p>
+                  <p className="mt-2 text-sm text-ink-muted">{tile.blurb}</p>
+                </div>
+                <span className="mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-ink/15 transition-all duration-300 group-hover:border-green-900 group-hover:bg-green-900 group-hover:text-ivory-50">
+                  <ArrowUpRight size={16} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────── The apothecary ───────── */}
+      <section className="bg-ivory-200/60 py-24 lg:py-32">
+        <div className="container-site">
+          <SectionHeading
+            eyebrow="The apothecary"
+            title={
+              <>
+                Small-batch formulations, <em className="text-gold-600">honestly made</em>.
+              </>
+            }
+          >
+            <Link to="/products" className="btn-outline self-start md:self-auto">
+              View all products <ArrowRight size={16} />
+            </Link>
+          </SectionHeading>
+
+          {loading ? (
+            <div className="mt-14 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i}>
+                  <div className="aspect-[4/5] arch animate-shimmer" />
+                  <div className="mt-5 h-3 w-1/3 rounded animate-shimmer" />
+                  <div className="mt-3 h-5 w-2/3 rounded animate-shimmer" />
                 </div>
               ))}
             </div>
+          ) : products.length > 0 ? (
+            <div className="mt-14 grid grid-cols-2 gap-x-5 gap-y-14 lg:grid-cols-4 stagger-children">
+              {products.slice(0, 8).map((p, i) => (
+                <ProductCard key={p.id} product={p} index={i} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-14 flex flex-col items-center rounded-[2rem] border border-dashed border-ink/15 px-6 py-20 text-center">
+              <Sprout size={32} strokeWidth={1.3} className="text-green-600" />
+              <p className="mt-4 font-display text-2xl text-green-950">A new harvest is on its way</p>
+              <p className="mt-2 max-w-sm text-sm text-ink-muted">Our first products are being prepared. Check back soon.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ───────── Philosophy ───────── */}
+      <section id="story" className="container-site grid grid-cols-1 scroll-mt-24 items-center gap-16 py-24 lg:grid-cols-2 lg:py-32">
+        <div className="relative mx-auto w-full max-w-[480px]">
+          <div className="aspect-[4/5] arch shadow-lift">
+            <SmartImage
+              src={IMAGES.story}
+              alt="Herbs drying on the farm"
+              className="h-full w-full object-cover"
+              fallback={<BotanicalPanel tone="#5C7F4D" />}
+            />
+          </div>
+          <div className="absolute -bottom-8 -right-4 max-w-[220px] rounded-2xl bg-green-950 p-6 text-ivory-50 shadow-lift md:-right-10">
+            <p className="font-display text-lg italic leading-snug">“When diet is right, medicine is of no need.”</p>
+            <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-gold-300">Ayurvedic proverb</p>
           </div>
         </div>
-      </section>
 
-      {/* Trust bar */}
-      <section className="bg-green-700 py-4">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2">
-            {trustItems.map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-2 text-white text-sm font-medium">
-                <Icon size={16} className="text-gold-400 flex-shrink-0" />
-                {text}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Coupon banner */}
-      <section className="bg-gold-50 border-y border-gold-200 py-4">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
-          <Tag className="text-gold-600" size={20} />
-          <p className="text-gray-700 font-medium">
-            Use code{' '}
-            <span className="font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded font-mono">AYUR15</span>
-            {' '}— Get <strong>15% off</strong> on orders above ₹299!
-          </p>
-          <Link to="/products" className="text-green-700 font-semibold text-sm flex items-center gap-1 hover:underline">
-            Shop Now <ChevronRight size={14} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <p className="text-green-600 font-semibold text-sm uppercase tracking-widest mb-2">Our Best Sellers</p>
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-gray-800">
-            Featured Products
+        <div>
+          <p className="eyebrow">Our philosophy</p>
+          <h2 className="mt-4 font-display text-4xl font-light leading-[1.05] text-green-950 md:text-[3.4rem]">
+            From soil to shelf, <em className="text-gold-600">nothing in between</em>.
           </h2>
-          <p className="text-gray-500 mt-2 max-w-md mx-auto">
-            Handpicked from our collection of authentic Ayurvedic formulations
+          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft">
+            Ayurveda asks for patience: the right herb, harvested at the right time, prepared without shortcuts. That is
+            the only way we know how to work.
           </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
-        <div className="text-center mt-10">
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-2 border-2 border-green-700 text-green-700 hover:bg-green-700 hover:text-white font-semibold px-8 py-3 rounded-xl transition-all"
-          >
-            View All Products <ArrowRight size={18} />
-          </Link>
-        </div>
-      </section>
 
-      {/* Why choose us */}
-      <section className="bg-green-50 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="font-display text-3xl font-bold text-gray-800">Why Rich Farm Auyurveda?</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <dl className="mt-12 grid gap-x-10 sm:grid-cols-2">
             {[
-              { emoji: '🌿', title: '100% Natural', desc: 'No synthetic chemicals, preservatives or artificial ingredients' },
-              { emoji: '🏔️', title: 'Farm Sourced', desc: 'Directly sourced from the foothills of the Himalayas' },
-              { emoji: '🔬', title: 'Lab Tested', desc: 'Every batch tested for purity, potency and safety' },
-              { emoji: '🚚', title: 'Pan India Delivery', desc: 'Fast and reliable shipping across India' },
-            ].map((item, i) => (
-              <div
-                key={item.title}
-                className="bg-white rounded-2xl p-6 text-center shadow-sm hover-lift cursor-default"
-                style={{ animationDelay: `${i * 80}ms` }}
-              >
-                <div className="text-4xl mb-4 transition-transform duration-300 hover:scale-110 inline-block">{item.emoji}</div>
-                <h3 className="font-bold text-gray-800 mb-2">{item.title}</h3>
-                <p className="text-gray-500 text-sm">{item.desc}</p>
+              { n: '01', title: '100% natural', desc: 'No synthetic chemicals, preservatives or artificial colours.' },
+              { n: '02', title: 'Farm sourced', desc: 'Herbs grown on our own farm or by growers we know by name.' },
+              { n: '03', title: 'Lab tested', desc: 'Every batch is checked for purity and safety before it ships.' },
+              { n: '04', title: 'Pan-India delivery', desc: 'Packed by hand and sent safely to your door, anywhere in India.' },
+            ].map((item) => (
+              <div key={item.n} className="border-t border-ink/10 py-6">
+                <dt className="flex items-baseline gap-4">
+                  <span className="font-display text-sm italic text-gold-600">{item.n}</span>
+                  <span className="font-display text-xl text-green-950">{item.title}</span>
+                </dt>
+                <dd className="mt-2 pl-9 text-sm leading-relaxed text-ink-muted">{item.desc}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
 
-      {/* Order Tracking */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-hero-gradient rounded-3xl p-8 md:p-12 text-center">
-          <h2 className="font-display text-3xl font-bold text-white mb-2">Track Your Order</h2>
-          <p className="text-green-200 mb-8">Enter your Order ID to check the status of your order</p>
-          <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+      {/* ───────── Promises ───────── */}
+      <section className="border-y border-ink/10 bg-ivory-50">
+        <div className="container-site grid grid-cols-2 divide-ink/10 lg:grid-cols-4 lg:divide-x">
+          {[
+            { icon: Truck, title: 'Free delivery', desc: `On orders above ₹${SITE.freeDeliveryMin}` },
+            { icon: ShieldCheck, title: 'Secure checkout', desc: 'UPI, cards & netbanking via Razorpay' },
+            { icon: RotateCcw, title: 'Easy returns', desc: 'Something wrong? We will make it right' },
+            { icon: Leaf, title: 'Pure & natural', desc: 'Nothing synthetic, ever' },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="flex flex-col gap-3 px-2 py-10 sm:flex-row sm:items-center sm:gap-4 lg:px-8">
+              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
+                <Icon size={20} strokeWidth={1.5} />
+              </span>
+              <div>
+                <p className="font-display text-lg text-green-950">{title}</p>
+                <p className="text-[13px] text-ink-muted">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────── Track ───────── */}
+      <section className="container-site py-24">
+        <div className="relative overflow-hidden rounded-[2.5rem] bg-hero-gradient px-6 py-16 text-center md:px-16 md:py-20">
+          <Sprig className="pointer-events-none absolute -left-6 bottom-0 h-72 text-ivory-50/10" />
+          <Sprig className="pointer-events-none absolute -right-6 top-0 h-72 rotate-180 text-ivory-50/10" />
+          <p className="eyebrow !text-gold-300">Already ordered?</p>
+          <h2 className="mx-auto mt-4 max-w-xl font-display text-4xl font-light text-ivory-50 md:text-5xl">
+            Follow your parcel, <em className="text-gold-300">step by step</em>.
+          </h2>
+          <form onSubmit={track} className="relative mx-auto mt-10 flex max-w-lg flex-col gap-3 sm:flex-row">
             <input
               type="text"
               value={trackId}
-              onChange={e => setTrackId(e.target.value.toUpperCase())}
-              placeholder="e.g. RFA-123456"
-              className="flex-1 px-4 py-3 rounded-xl border-0 focus:ring-2 focus:ring-gold-400 text-gray-800 font-mono"
+              onChange={(e) => setTrackId(e.target.value.toUpperCase())}
+              placeholder="Order ID, e.g. RFA-123456"
+              aria-label="Order ID"
+              className="flex-1 rounded-full border border-ivory-50/20 !bg-ivory-50/10 px-6 py-4 font-mono text-ivory-50 placeholder:text-ivory-200/50 focus:border-gold-300 focus:outline-none"
             />
-            <Link
-              to={`/track${trackId ? `?id=${trackId}` : ''}`}
-              className="flex items-center justify-center gap-2 bg-gold-600 hover:bg-gold-700 text-white font-bold px-6 py-3 rounded-xl transition-colors"
-            >
+            <button type="submit" className="btn-gold">
               <Search size={18} /> Track
-            </Link>
-          </div>
+            </button>
+          </form>
         </div>
       </section>
 

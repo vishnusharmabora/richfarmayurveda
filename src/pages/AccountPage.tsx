@@ -87,11 +87,11 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen pt-20 bg-gray-50">
+    <div className="min-h-screen">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-start justify-between mb-8">
           <div>
-            <h1 className="font-display text-3xl font-bold text-gray-800">My Account</h1>
+            <h1 className="font-display text-4xl font-light text-green-950">My Account</h1>
             <p className="text-gray-500">Welcome back, {profile?.name || user?.email}</p>
           </div>
           <button onClick={handleSignOut} className="flex items-center gap-2 text-red-500 hover:text-red-700 text-sm font-medium">

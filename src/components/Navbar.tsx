@@ -1,220 +1,189 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Menu, X, User, MapPin, Leaf } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ShoppingBag, Menu, X, User, ArrowUpRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import Logo from './brand/Logo';
+import { SITE } from '../lib/site';
+
+const LINKS = [
+  { to: '/products', label: 'Shop' },
+  { to: '/products?category=immunity', label: 'Immunity' },
+  { to: '/products?category=digestive', label: 'Digestive' },
+  { to: '/track', label: 'Track order' },
+];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const prevTotalItems = useRef(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cartBounce, setCartBounce] = useState(false);
+  const prevTotalItems = useRef(0);
 
   const { totalItems } = useCart();
   const { user, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isHomePage = location.pathname === '/';
-
   useEffect(() => {
-    setMounted(true);
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Bounce cart badge on new items
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
+
   useEffect(() => {
     if (totalItems > prevTotalItems.current) {
       setCartBounce(true);
-      setTimeout(() => setCartBounce(false), 400);
+      const timer = setTimeout(() => setCartBounce(false), 450);
+      prevTotalItems.current = totalItems;
+      return () => clearTimeout(timer);
     }
     prevTotalItems.current = totalItems;
   }, [totalItems]);
-
-  const isTransparent = isHomePage && !scrolled;
-
-  const navBg = isTransparent
-    ? 'bg-transparent'
-    : 'bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100';
 
   async function handleSignOut() {
     await signOut();
     navigate('/');
   }
 
+  const linkClass = (active: boolean) =>
+    `relative py-1 text-[13px] font-medium tracking-wide transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-px after:bg-gold-600 after:transition-all after:duration-300 ${
+      active ? 'text-green-900 after:w-full' : 'text-ink-soft hover:text-green-900 after:w-0 hover:after:w-full'
+    }`;
+
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${navBg} ${
-        mounted ? 'animate-slide-down' : 'opacity-0'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18 md:h-22">
+    <>
+      {/* Announcement strip */}
+      <div className="bg-green-950 text-ivory-200">
+        <div className="container-site flex h-9 items-center justify-center gap-6 text-[11.5px] tracking-wide">
+          <p className="truncate">
+            Use <span className="font-semibold text-gold-300">{SITE.coupon.code}</span> for {SITE.coupon.text}
+          </p>
+          <span className="hidden h-3 w-px bg-ivory-50/20 sm:block" />
+          <p className="hidden sm:block">Free delivery on orders above ₹{SITE.freeDeliveryMin}</p>
+        </div>
+      </div>
 
-          {/* ── Logo ── */}
-          <Link to="/" className="flex-shrink-0 group logo-shimmer">
-            <div
-              className={`transition-all duration-500 rounded-xl px-2 py-1 ${
-                isTransparent
-                  ? 'bg-white/90 backdrop-blur-sm shadow-md'
-                  : 'bg-transparent'
-              }`}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-500 ${
+          scrolled ? 'bg-ivory/85 shadow-[0_1px_0_rgba(29,42,31,0.08)] backdrop-blur-xl' : 'bg-ivory'
+        }`}
+      >
+        <div className={`container-site grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-500 ${scrolled ? 'h-[72px]' : 'h-[104px]'}`}>
+          {/* Left: links (desktop) / menu button (mobile) */}
+          <nav className="flex items-center gap-7" aria-label="Main">
+            <button
+              onClick={() => setMenuOpen(true)}
+              className="-ml-2 rounded-full p-2 text-ink lg:hidden"
+              aria-label="Open menu"
             >
-              <img
-                src="/WhatsApp_Image_2026-06-14_at_2.54.44_PM.jpeg"
-                alt="Rich Farm Auyurveda"
-                className="h-14 md:h-16 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-          </Link>
+              <Menu size={22} strokeWidth={1.6} />
+            </button>
+            {LINKS.map(({ to, label }) => {
+              const [path, query] = to.split('?');
+              const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search || path !== '/products');
+              return (
+                <NavLink key={to} to={to} className={`hidden lg:inline-block ${linkClass(active)}`}>
+                  {label}
+                </NavLink>
+              );
+            })}
+          </nav>
 
-          {/* ── Desktop nav links ── */}
-          <div className="hidden md:flex items-center gap-8">
-            {[
-              { to: '/products', label: 'Products' },
-            ].map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`relative font-medium transition-colors duration-200 group ${
-                  isTransparent ? 'text-white hover:text-gold-300' : 'text-gray-700 hover:text-green-700'
-                }`}
-              >
-                {label}
-                <span className={`absolute -bottom-1 left-0 h-0.5 w-0 group-hover:w-full transition-all duration-300 ${
-                  isTransparent ? 'bg-gold-300' : 'bg-green-600'
-                }`} />
-              </Link>
-            ))}
-            <Link
-              to="/track"
-              className={`relative flex items-center gap-1.5 font-medium transition-colors duration-200 group ${
-                isTransparent ? 'text-white hover:text-gold-300' : 'text-gray-700 hover:text-green-700'
-              }`}
-            >
-              <MapPin size={16} />
-              Track Order
-              <span className={`absolute -bottom-1 left-0 h-0.5 w-0 group-hover:w-full transition-all duration-300 ${
-                isTransparent ? 'bg-gold-300' : 'bg-green-600'
-              }`} />
-            </Link>
+          {/* Center: wordmark */}
+          <div className="justify-self-center">
+            <Logo size={scrolled ? 'sm' : 'md'} />
           </div>
 
-          {/* ── Right actions ── */}
-          <div className="flex items-center gap-2">
-            {/* Cart */}
-            <Link
-              to="/cart"
-              className={`relative p-2.5 rounded-xl transition-colors duration-200 ${
-                isTransparent
-                  ? 'text-white hover:bg-white/20'
-                  : 'text-gray-700 hover:bg-green-50 hover:text-green-700'
-              }`}
-            >
-              <ShoppingCart size={22} />
-              {totalItems > 0 && (
-                <span
-                  className={`absolute -top-1 -right-1 bg-gold-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center ${
-                    cartBounce ? 'animate-cart-pop' : ''
-                  }`}
-                >
-                  {totalItems}
-                </span>
-              )}
-            </Link>
-
-            {/* Account (desktop) */}
+          {/* Right: account + cart */}
+          <div className="flex items-center justify-end gap-1 sm:gap-2">
             {user ? (
-              <div className="relative group hidden md:block">
-                <button
-                  className={`flex items-center gap-2 font-medium px-3 py-2 rounded-xl transition-colors duration-200 ${
-                    isTransparent ? 'text-white hover:bg-white/20' : 'text-gray-700 hover:bg-green-50 hover:text-green-700'
-                  }`}
-                >
-                  <User size={18} />
-                  <span className="text-sm">Account</span>
+              <div className="group relative hidden sm:block">
+                <button className="flex items-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:text-green-900">
+                  <User size={18} strokeWidth={1.6} />
+                  Account
                 </button>
-                <div className="absolute right-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 origin-top-right scale-95 group-hover:scale-100">
-                  <Link to="/account" className="block px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 rounded-t-2xl transition-colors">
-                    My Orders
+                <div className="invisible absolute right-0 top-full w-48 translate-y-2 rounded-2xl bg-ivory-50 p-1.5 opacity-0 shadow-lift transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-1 group-hover:opacity-100">
+                  <Link to="/account" className="block rounded-xl px-4 py-2.5 text-sm text-ink hover:bg-ivory-200">
+                    My orders
                   </Link>
-                  <button onClick={handleSignOut} className="block w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50 rounded-b-2xl transition-colors">
-                    Sign Out
+                  <button onClick={handleSignOut} className="block w-full rounded-xl px-4 py-2.5 text-left text-sm text-clay hover:bg-clay-50">
+                    Sign out
                   </button>
                 </div>
               </div>
             ) : (
               <Link
                 to="/login"
-                className={`hidden md:flex items-center gap-2 font-semibold px-4 py-2 rounded-xl text-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${
-                  isTransparent
-                    ? 'bg-white/20 border border-white/40 text-white hover:bg-white/30'
-                    : 'bg-green-700 text-white hover:bg-green-800'
-                }`}
+                className="hidden items-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:text-green-900 sm:flex"
               >
-                <User size={16} />
-                Login
+                <User size={18} strokeWidth={1.6} />
+                Sign in
               </Link>
             )}
 
-            {/* Mobile hamburger */}
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className={`md:hidden p-2.5 rounded-xl transition-colors duration-200 ${
-                isTransparent ? 'text-white hover:bg-white/20' : 'text-gray-700 hover:bg-gray-100'
-              }`}
-              aria-label="Toggle menu"
+            <Link
+              to="/cart"
+              className="group relative flex items-center gap-2 rounded-full bg-green-900 py-2.5 pl-3.5 pr-4 text-ivory-50 transition-all hover:bg-green-800 hover:shadow-soft"
+              aria-label={`Cart, ${totalItems} item${totalItems === 1 ? '' : 's'}`}
             >
-              <div className="relative w-5 h-5">
-                <span className={`absolute transition-all duration-300 ${mobileOpen ? 'opacity-100 rotate-0' : 'opacity-0 rotate-90'}`}>
-                  <X size={20} />
-                </span>
-                <span className={`absolute transition-all duration-300 ${mobileOpen ? 'opacity-0 -rotate-90' : 'opacity-100 rotate-0'}`}>
-                  <Menu size={20} />
-                </span>
-              </div>
-            </button>
+              <ShoppingBag size={17} strokeWidth={1.8} />
+              <span className={`min-w-[1ch] text-[13px] font-semibold tabular-nums ${cartBounce ? 'animate-cart-pop' : ''}`}>
+                {totalItems}
+              </span>
+            </Link>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* ── Mobile menu ── */}
+      {/* Mobile / tablet menu */}
       <div
-        className={`md:hidden bg-white border-t border-gray-100 shadow-lg overflow-hidden transition-all duration-300 ${
-          mobileOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+        className={`fixed inset-0 z-[70] bg-green-950 text-ivory-50 transition-all duration-500 lg:hidden ${
+          menuOpen ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
+        aria-hidden={!menuOpen}
       >
-        <div className="px-4 py-4 space-y-1">
-          <Link to="/products" onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 px-3 py-3 text-green-700 font-medium rounded-xl hover:bg-green-50 transition-colors">
-            <Leaf size={16} /> Products
-          </Link>
-          <Link to="/track" onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 px-3 py-3 text-green-700 font-medium rounded-xl hover:bg-green-50 transition-colors">
-            <MapPin size={16} /> Track Order
-          </Link>
-          {user ? (
-            <>
-              <Link to="/account" onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 px-3 py-3 text-green-700 font-medium rounded-xl hover:bg-green-50 transition-colors">
-                <User size={16} /> My Orders
-              </Link>
-              <button onClick={handleSignOut}
-                className="flex items-center gap-2 px-3 py-3 text-red-500 font-medium rounded-xl hover:bg-red-50 w-full transition-colors">
-                Sign Out
-              </button>
-            </>
-          ) : (
-            <Link to="/login" onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2 px-3 py-3 bg-green-700 text-white font-semibold rounded-xl hover:bg-green-800 transition-colors">
-              <User size={16} /> Login / Register
-            </Link>
-          )}
+        <div className="container-site flex h-20 items-center justify-between">
+          <Logo tone="light" size="sm" />
+          <button onClick={() => setMenuOpen(false)} className="rounded-full p-2" aria-label="Close menu">
+            <X size={24} strokeWidth={1.5} />
+          </button>
         </div>
+        <nav className="container-site mt-8 flex flex-col">
+          {[...LINKS, ...(user ? [{ to: '/account', label: 'My orders' }] : [{ to: '/login', label: 'Sign in' }])].map(({ to, label }, i) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={() => setMenuOpen(false)}
+              className={`flex items-center justify-between border-b border-ivory-50/10 py-5 font-display text-3xl transition-all duration-500 ${
+                menuOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+              }`}
+              style={{ transitionDelay: menuOpen ? `${120 + i * 60}ms` : '0ms' }}
+            >
+              {label}
+              <ArrowUpRight size={22} strokeWidth={1.3} className="text-gold-300" />
+            </Link>
+          ))}
+          {user && (
+            <button onClick={handleSignOut} className="mt-8 self-start text-sm text-ivory-200 underline underline-offset-4">
+              Sign out
+            </button>
+          )}
+        </nav>
+        <p className="container-site absolute bottom-8 left-0 right-0 font-deva text-lg text-gold-300/80">प्रकृति की शक्ति, आपके घर तक</p>
       </div>
-    </nav>
+    </>
   );
 }

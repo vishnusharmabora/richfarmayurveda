@@ -10,7 +10,7 @@ export async function seedDatabase(): Promise<void> {
   const admins = [
     { email: env.adminEmail, password: env.adminPassword, name: 'Admin', phone: '9876543210' },
     { email: env.admin2Email, password: env.admin2Password, name: 'Admin 2', phone: '9876543211' },
-  ];
+  ].filter((admin) => admin.email && admin.password);
 
   for (const admin of admins) {
     const email = admin.email.toLowerCase();

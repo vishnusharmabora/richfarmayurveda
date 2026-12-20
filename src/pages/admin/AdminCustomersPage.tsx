@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Search, Download } from 'lucide-react';
+import { Search, Download, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Profile } from '../../lib/types';
-import AdminSidebar from '../../components/AdminSidebar';
+import AdminLayout from '../../components/admin/AdminLayout';
+import { EmptyState, SkeletonRows } from '../../components/admin/ui';
 
 interface CustomerRow extends Profile {
   totalOrders: number;
   totalSpent: number;
   lastOrderDate: string | null;
+}
+
+const AVATAR_TONES = ['bg-green-700', 'bg-gold-600', 'bg-clay', 'bg-[#2F5468]', 'bg-green-500'];
+
+function csvCell(value: unknown): string {
+  const text = String(value ?? '');
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function formatDate(value: string | null) {
+  return value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 }
 
 export default function AdminCustomersPage() {
@@ -16,24 +28,23 @@ export default function AdminCustomersPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    async function load() {
-      try {
-        const rows = await api<CustomerRow[]>('/admin/customers');
-        setCustomers(rows);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+    api<CustomerRow[]>('/admin/customers')
+      .then(setCustomers)
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
   }, []);
 
+  const term = search.trim().toLowerCase();
   const filtered = customers.filter(c =>
-    !search ||
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone.includes(search) ||
-    c.email.toLowerCase().includes(search.toLowerCase()) ||
-    (c.city || '').toLowerCase().includes(search.toLowerCase())
+    !term ||
+    c.name.toLowerCase().includes(term) ||
+    c.phone.includes(term) ||
+    c.email.toLowerCase().includes(term) ||
+    (c.city || '').toLowerCase().includes(term)
   );
+
+  const totalRevenue = customers.reduce((sum, c) => sum + c.totalSpent, 0);
+  const repeat = customers.filter(c => c.totalOrders > 1).length;
 
   function exportCSV() {
     const headers = ['Name', 'Phone', 'Email', 'City', 'State', 'Total Orders', 'Total Spent', 'Joined', 'Last Order'];
@@ -41,85 +52,98 @@ export default function AdminCustomersPage() {
       c.name, c.phone, c.email, c.city, c.state,
       c.totalOrders, c.totalSpent,
       new Date(c.created_at).toLocaleDateString('en-IN'),
-      c.lastOrderDate ? new Date(c.lastOrderDate).toLocaleDateString('en-IN') : '—',
+      c.lastOrderDate ? new Date(c.lastOrderDate).toLocaleDateString('en-IN') : '',
     ]);
-    const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rfa-customers-${Date.now()}.csv`;
+    a.download = `rich-farm-customers-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <AdminSidebar />
-      <main className="flex-1 p-6 overflow-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">Customers</h1>
-            <p className="text-gray-500 text-sm">{filtered.length} customers</p>
+    <AdminLayout
+      title="Customers"
+      subtitle={`${customers.length} registered`}
+      actions={
+        <button onClick={exportCSV} disabled={filtered.length === 0} className="admin-btn-ghost">
+          <Download size={16} /> Export CSV
+        </button>
+      }
+    >
+      {/* Summary */}
+      <div className="mb-6 grid grid-cols-3 gap-4">
+        {[
+          { label: 'Customers', value: customers.length.toLocaleString('en-IN') },
+          { label: 'Repeat buyers', value: repeat.toLocaleString('en-IN') },
+          { label: 'Lifetime revenue', value: `₹${totalRevenue.toLocaleString('en-IN')}` },
+        ].map(s => (
+          <div key={s.label} className="admin-card px-6 py-5">
+            <p className="font-display text-2xl font-light text-green-950 md:text-3xl">{loading ? '—' : s.value}</p>
+            <p className="mt-1 text-[13px] text-ink-muted">{s.label}</p>
           </div>
-          <button onClick={exportCSV} className="flex items-center gap-2 border border-green-600 text-green-700 hover:bg-green-50 font-semibold px-4 py-2.5 rounded-xl transition-colors text-sm">
-            <Download size={16} /> Export CSV
-          </button>
-        </div>
+        ))}
+      </div>
 
-        {/* Search */}
-        <div className="relative mb-5">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, phone, email or city..."
-            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm bg-white" />
-        </div>
+      <div className="relative mb-5 md:w-96">
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, phone, email or city" className="admin-input !rounded-full pl-10" />
+      </div>
 
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  {['Customer', 'Phone', 'City', 'Orders', 'Total Spent', 'Last Order', 'Joined'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-gray-500 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  [...Array(5)].map((_, i) => <tr key={i}><td colSpan={7} className="px-4 py-3"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td></tr>)
-                ) : filtered.map(c => (
-                  <tr key={c.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-3">
+      <div className="admin-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Orders</th>
+                <th>Spent</th>
+                <th>Last order</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <SkeletonRows cols={7} />
+              ) : (
+                filtered.map((c, i) => (
+                  <tr key={c.id}>
+                    <td>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-green-700 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                        <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-display text-base text-ivory-50 ${AVATAR_TONES[i % AVATAR_TONES.length]}`}>
                           {c.name?.charAt(0)?.toUpperCase() || '?'}
-                        </div>
-                        <div>
-                          <p className="font-medium text-gray-800">{c.name || '—'}</p>
-                          <p className="text-xs text-gray-400">{c.email}</p>
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{c.name || '—'}</p>
+                          <p className="truncate text-xs text-ink-muted">{c.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{c.phone}</td>
-                    <td className="px-4 py-3 text-gray-600">{c.city || '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-800">{c.totalOrders}</td>
-                    <td className="px-4 py-3 font-semibold text-green-700">₹{c.totalSpent.toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">
-                      {c.lastOrderDate ? new Date(c.lastOrderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">
-                      {new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </td>
+                    <td className="whitespace-nowrap">{c.phone}</td>
+                    <td>{c.city || '—'}</td>
+                    <td className="font-semibold tabular-nums text-ink">{c.totalOrders}</td>
+                    <td className="font-semibold tabular-nums text-green-800">₹{c.totalSpent.toLocaleString('en-IN')}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(c.lastOrderDate)}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(c.created_at)}</td>
                   </tr>
-                ))}
-                {!loading && filtered.length === 0 && (
-                  <tr><td colSpan={7} className="text-center py-12 text-gray-400">No customers found</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
+          {!loading && filtered.length === 0 && (
+            <EmptyState
+              icon={<Users size={22} strokeWidth={1.5} />}
+              title={customers.length === 0 ? 'No customers yet' : 'Nothing matches'}
+              text={customers.length === 0 ? 'Customers appear here after they sign up.' : 'Try another search.'}
+            />
+          )}
         </div>
-      </main>
-    </div>
+      </div>
+    </AdminLayout>
   );
 }

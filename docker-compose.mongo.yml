@@ -1,4 +1,4 @@
-# Optional local MongoDB replica set. Production on EC2 should use MongoDB Atlas.
+# Optional local MongoDB replica set. Production uses MongoDB Atlas.
 services:
   mongo:
     image: mongo:7

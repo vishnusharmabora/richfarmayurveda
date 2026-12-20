@@ -39,10 +39,10 @@ export const env = {
   cookieSecure: read('COOKIE_SECURE', isProd ? 'true' : 'false') === 'true',
   cookieSameSite: read('COOKIE_SAMESITE', 'lax') as 'lax' | 'strict' | 'none',
   seedOnBoot: read('SEED_ON_BOOT', isProd ? 'false' : 'true') === 'true',
-  adminEmail: read('ADMIN_EMAIL', 'admin@richfarmauyurveda.com'),
+  adminEmail: read('ADMIN_EMAIL', 'admin@richfarmayurveda.com'),
   adminPassword: requiredInProduction('ADMIN_PASSWORD', 'Admin@1234'),
-  admin2Email: read('ADMIN2_EMAIL', 'admin2@richfarmauyurveda.com'),
-  admin2Password: requiredInProduction('ADMIN2_PASSWORD', 'SxbQWBZXamJK*6'),
+  admin2Email: read('ADMIN2_EMAIL', 'admin2@richfarmayurveda.com'),
+  admin2Password: read('ADMIN2_PASSWORD', ''),
   razorpayKeyId: read('RAZORPAY_KEY_ID', ''),
   razorpayKeySecret: read('RAZORPAY_KEY_SECRET', ''),
   smtp: {
@@ -51,7 +51,7 @@ export const env = {
     secure: read('SMTP_SECURE', 'false') === 'true',
     user: read('SMTP_USER', ''),
     pass: read('SMTP_PASS', ''),
-    from: read('SMTP_FROM', 'Rich Farm Ayurveda <noreply@richfarmauyurveda.com>'),
+    from: read('SMTP_FROM', 'Rich Farm Ayurveda <noreply@richfarmayurveda.com>'),
   },
   s3: {
     region: read('AWS_REGION', ''),
@@ -70,5 +70,11 @@ export function assertRuntimeSecrets(): void {
   const weak = [env.jwtAccessSecret, env.jwtRefreshSecret].some((secret) => secret.includes('change-me') || secret.length < 32);
   if (weak) {
     throw new Error('JWT secrets must be set to random values of at least 32 characters in production');
+  }
+  if (env.seedOnBoot) {
+    const passwords = [env.adminPassword, env.admin2Password].filter(Boolean);
+    if (passwords.some((password) => password === 'Admin@1234' || password.length < 10)) {
+      throw new Error('Admin passwords must be at least 10 characters and not the default value in production');
+    }
   }
 }

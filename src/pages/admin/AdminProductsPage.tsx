@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Save, ToggleLeft, ToggleRight, Upload } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Save, Upload, Search, Package, ImagePlus } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
-import { Product, CATEGORIES } from '../../lib/types';
-import AdminSidebar from '../../components/AdminSidebar';
+import { Product, CATEGORIES, categoryLabel } from '../../lib/types';
+import AdminLayout from '../../components/admin/AdminLayout';
+import { EmptyState, Field, Modal, SkeletonRows, Spinner, StatusBadge } from '../../components/admin/ui';
+import SmartImage from '../../components/SmartImage';
+import { BotanicalPanel } from '../../components/brand/Botanical';
 
 const emptyForm = {
   name_en: '', name_hi: '', description_en: '', description_hi: '',
   category: 'general', price: '', mrp: '', stock: '',
   images: '', benefits: '', is_active: true,
 };
+
+type Filter = 'all' | 'active' | 'inactive' | 'low';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -20,11 +25,16 @@ export default function AdminProductsPage() {
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
 
   async function loadProducts() {
-    const data = await api<Product[]>('/products?include_inactive=true');
-    setProducts(data);
-    setLoading(false);
+    try {
+      const data = await api<Product[]>('/products?include_inactive=true');
+      setProducts(data);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { loadProducts(); }, []);
@@ -33,6 +43,7 @@ export default function AdminProductsPage() {
     setEditId(null);
     setForm(emptyForm);
     setError('');
+    setUploadError('');
     setShowModal(true);
   }
 
@@ -45,6 +56,7 @@ export default function AdminProductsPage() {
       images: p.images.join('\n'), benefits: p.benefits.join('\n'), is_active: p.is_active,
     });
     setError('');
+    setUploadError('');
     setShowModal(true);
   }
 
@@ -111,210 +123,255 @@ export default function AdminProductsPage() {
     }));
   }
 
+  function makeCover(url: string) {
+    setForm(f => {
+      const list = f.images.split('\n').map(s => s.trim()).filter(Boolean);
+      return { ...f, images: [url, ...list.filter(u => u !== url)].join('\n') };
+    });
+  }
+
   async function toggleActive(p: Product) {
     await api(`/products/${p.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: !p.is_active }) });
     loadProducts();
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this product?')) return;
+    if (!confirm('Delete this product? This cannot be undone.')) return;
     await api(`/products/${id}`, { method: 'DELETE' });
     loadProducts();
   }
 
-  return (
-    <div className="flex min-h-screen bg-gray-50">
-      <AdminSidebar />
-      <main className="flex-1 p-6 overflow-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">Products</h1>
-            <p className="text-gray-500 text-sm">{products.length} products</p>
-          </div>
-          <button onClick={openCreate} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white font-semibold px-4 py-2.5 rounded-xl transition-colors">
-            <Plus size={18} /> Add Product
-          </button>
-        </div>
+  const term = search.trim().toLowerCase();
+  const counts = {
+    all: products.length,
+    active: products.filter(p => p.is_active).length,
+    inactive: products.filter(p => !p.is_active).length,
+    low: products.filter(p => p.stock <= 5).length,
+  };
+  const filtered = products.filter(p => {
+    const matchSearch = !term || p.name_en.toLowerCase().includes(term) || p.name_hi.includes(search.trim()) || p.category.includes(term);
+    const matchFilter =
+      filter === 'all' || (filter === 'active' && p.is_active) || (filter === 'inactive' && !p.is_active) || (filter === 'low' && p.stock <= 5);
+    return matchSearch && matchFilter;
+  });
+  const imageList = form.images.split('\n').map(s => s.trim()).filter(Boolean);
 
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Product</th>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Category</th>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Price</th>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Stock</th>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-gray-500 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  [...Array(5)].map((_, i) => (
-                    <tr key={i} className="border-b border-gray-50">
-                      <td colSpan={6} className="px-4 py-3"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td>
-                    </tr>
-                  ))
-                ) : products.map(p => (
-                  <tr key={p.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <img src={p.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
-                        <div>
-                          <p className="font-medium text-gray-800">{p.name_en}</p>
-                          <p className="text-xs text-gray-400">{p.name_hi}</p>
+  return (
+    <AdminLayout
+      title="Products"
+      subtitle={`${counts.active} live · ${counts.inactive} hidden`}
+      actions={
+        <button onClick={openCreate} className="admin-btn-primary">
+          <Plus size={16} /> Add product
+        </button>
+      }
+    >
+      {/* Toolbar */}
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex gap-1 overflow-x-auto rounded-full bg-ivory-200/70 p-1 scrollbar-hide">
+          {([
+            ['all', 'All'],
+            ['active', 'Live'],
+            ['inactive', 'Hidden'],
+            ['low', 'Low stock'],
+          ] as [Filter, string][]).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={`flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all ${
+                filter === key ? 'bg-ivory-50 text-green-950 shadow-sm' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {label}
+              <span className="text-[11px] tabular-nums text-ink-muted">{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="relative md:w-80">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products" className="admin-input !rounded-full pl-10" />
+        </div>
+      </div>
+
+      <div className="admin-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Visible</th>
+                <th className="!text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <SkeletonRows cols={6} />
+              ) : (
+                filtered.map(p => (
+                  <tr key={p.id}>
+                    <td>
+                      <div className="flex items-center gap-4">
+                        <span className="h-14 w-11 flex-shrink-0 overflow-hidden rounded-t-full rounded-b-lg bg-ivory-200">
+                          <SmartImage src={p.images[0]} alt="" className="h-full w-full object-cover" fallback={<BotanicalPanel tone="#33512E" />} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{p.name_en}</p>
+                          {p.name_hi && <p className="font-deva text-[13px] text-ink-muted">{p.name_hi}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 capitalize">{p.category}</td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-gray-800">₹{p.price}</p>
-                      <p className="text-xs text-gray-400 line-through">₹{p.mrp}</p>
+                    <td className="whitespace-nowrap">{categoryLabel(p.category)}</td>
+                    <td>
+                      <p className="font-semibold text-ink">₹{p.price}</p>
+                      {p.mrp > p.price && <p className="text-xs text-ink-muted line-through">₹{p.mrp}</p>}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={`font-semibold ${p.stock === 0 ? 'text-red-600' : p.stock < 10 ? 'text-orange-500' : 'text-gray-700'}`}>
-                        {p.stock}
+                    <td>
+                      <span className={`font-semibold tabular-nums ${p.stock === 0 ? 'text-clay' : p.stock <= 5 ? 'text-gold-700' : 'text-ink'}`}>
+                        {p.stock === 0 ? 'Sold out' : p.stock}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => toggleActive(p)} className="flex items-center gap-1.5 text-sm">
-                        {p.is_active
-                          ? <><ToggleRight size={20} className="text-green-600" /><span className="text-green-600">Active</span></>
-                          : <><ToggleLeft size={20} className="text-gray-400" /><span className="text-gray-400">Inactive</span></>
-                        }
+                    <td>
+                      <button
+                        onClick={() => toggleActive(p)}
+                        role="switch"
+                        aria-checked={p.is_active}
+                        aria-label={p.is_active ? 'Hide from store' : 'Show in store'}
+                        className={`relative h-6 w-11 rounded-full transition-colors ${p.is_active ? 'bg-green-700' : 'bg-ivory-300'}`}
+                      >
+                        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${p.is_active ? 'left-[22px]' : 'left-0.5'}`} />
                       </button>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => openEdit(p)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-                          <Pencil size={16} />
+                    <td>
+                      <div className="flex justify-end gap-1">
+                        <button onClick={() => openEdit(p)} className="admin-icon-btn" aria-label={`Edit ${p.name_en}`}>
+                          <Pencil size={15} />
                         </button>
-                        <button onClick={() => handleDelete(p.id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                          <Trash2 size={16} />
+                        <button onClick={() => handleDelete(p.id)} className="admin-icon-btn hover:!bg-clay-50 hover:!text-clay" aria-label={`Delete ${p.name_en}`}>
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
+          {!loading && filtered.length === 0 && (
+            <EmptyState
+              icon={<Package size={22} strokeWidth={1.5} />}
+              title={products.length === 0 ? 'No products yet' : 'Nothing matches'}
+              text={products.length === 0 ? 'Add your first remedy to start selling.' : 'Try another search or filter.'}
+              action={products.length === 0 && <button onClick={openCreate} className="admin-btn-primary"><Plus size={16} /> Add product</button>}
+            />
+          )}
         </div>
+      </div>
 
-        {/* Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <h2 className="font-bold text-gray-800">{editId ? 'Edit Product' : 'Add New Product'}</h2>
-                <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">
-                  <X size={20} />
-                </button>
-              </div>
-              <div className="p-6 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    { label: 'Name (English) *', field: 'name_en', placeholder: 'Product name' },
-                    { label: 'Name (Hindi)', field: 'name_hi', placeholder: 'उत्पाद का नाम' },
-                  ].map(({ label, field, placeholder }) => (
-                    <div key={field}>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-                      <input value={form[field as keyof typeof form] as string} onChange={e => setForm(f => ({ ...f, [field]: e.target.value }))} placeholder={placeholder}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm" />
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                  <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm bg-white">
-                    {CATEGORIES.filter(c => c.value !== 'all').map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  {[
-                    { label: 'Selling Price (₹) *', field: 'price', placeholder: '299' },
-                    { label: 'MRP (₹) *', field: 'mrp', placeholder: '399' },
-                    { label: 'Stock *', field: 'stock', placeholder: '50' },
-                  ].map(({ label, field, placeholder }) => (
-                    <div key={field}>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-                      <input type="number" value={form[field as keyof typeof form] as string}
-                        onChange={e => setForm(f => ({ ...f, [field]: e.target.value }))} placeholder={placeholder}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm" />
-                    </div>
-                  ))}
-                </div>
-
-                {[
-                  { label: 'Description (English)', field: 'description_en' },
-                  { label: 'Description (Hindi)', field: 'description_hi' },
-                ].map(({ label, field }) => (
-                  <div key={field}>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-                    <textarea value={form[field as keyof typeof form] as string} onChange={e => setForm(f => ({ ...f, [field]: e.target.value }))}
-                      rows={3} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm resize-none" />
-                  </div>
-                ))}
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Product Images</label>
-
-                  <label className={`flex items-center justify-center gap-2 border-2 border-dashed rounded-xl px-4 py-4 text-sm font-medium cursor-pointer transition-colors ${uploading ? 'border-gray-200 text-gray-400' : 'border-green-200 text-green-700 hover:border-green-400 hover:bg-green-50'}`}>
-                    {uploading ? <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" /> : <Upload size={16} />}
-                    {uploading ? 'Uploading...' : 'Click to upload image(s)'}
-                    <input type="file" accept="image/*" multiple onChange={handleImageUpload} disabled={uploading} className="hidden" />
-                  </label>
-                  {uploadError && <p className="text-red-500 text-xs mt-1.5">{uploadError}</p>}
-
-                  {form.images.split('\n').map(s => s.trim()).filter(Boolean).length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {form.images.split('\n').map(s => s.trim()).filter(Boolean).map(url => (
-                        <div key={url} className="relative">
-                          <img src={url} alt="" className="w-16 h-16 rounded-lg object-cover border border-gray-200" />
-                          <button type="button" onClick={() => removeImage(url)}
-                            className="absolute -top-1.5 -right-1.5 w-5 h-5 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-full text-xs leading-none">
-                            <X size={12} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+      <Modal
+        open={showModal}
+        size="lg"
+        title={editId ? 'Edit product' : 'New product'}
+        subtitle={editId ? form.name_en : 'Add a remedy to your store'}
+        onClose={() => setShowModal(false)}
+        footer={
+          <>
+            {error && <p className="mr-auto self-center text-sm text-clay">{error}</p>}
+            <button onClick={() => setShowModal(false)} className="admin-btn-ghost">Cancel</button>
+            <button onClick={handleSave} disabled={saving} className="admin-btn-primary">
+              {saving ? <Spinner /> : <Save size={16} />}
+              {editId ? 'Save changes' : 'Create product'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-8">
+          {/* Images */}
+          <section>
+            <p className="admin-label">Photos</p>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {imageList.map((url, i) => (
+                <div key={url} className="group relative aspect-[4/5] overflow-hidden rounded-t-full rounded-b-xl bg-ivory-200">
+                  <img src={url} alt="" className="h-full w-full object-cover" />
+                  {i === 0 ? (
+                    <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-green-950/80 px-2 py-0.5 text-[10px] font-semibold text-ivory-50">Cover</span>
+                  ) : (
+                    <button type="button" onClick={() => makeCover(url)} className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ivory-50/90 px-2 py-0.5 text-[10px] font-semibold text-ink opacity-0 transition-opacity group-hover:opacity-100">
+                      Make cover
+                    </button>
                   )}
-
-                  <details className="mt-3">
-                    <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">Or paste image URLs manually</summary>
-                    <textarea value={form.images} onChange={e => setForm(f => ({ ...f, images: e.target.value }))}
-                      rows={3} placeholder="https://example.com/image.jpg" className="w-full mt-2 px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm resize-none font-mono" />
-                  </details>
+                  <button type="button" onClick={() => removeImage(url)} aria-label="Remove image"
+                    className="absolute right-1.5 top-[22%] flex h-6 w-6 items-center justify-center rounded-full bg-ivory-50/90 text-clay opacity-0 shadow transition-opacity group-hover:opacity-100">
+                    <X size={12} />
+                  </button>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Benefits (one per line)</label>
-                  <textarea value={form.benefits} onChange={e => setForm(f => ({ ...f, benefits: e.target.value }))}
-                    rows={3} placeholder="Boosts immunity&#10;Rich in antioxidants" className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400 text-sm resize-none" />
-                </div>
-
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={form.is_active} onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4 accent-green-600" />
-                  <span className="text-sm font-medium text-gray-700">Active (visible to customers)</span>
-                </label>
-
-                {error && <p className="text-red-500 text-sm">{error}</p>}
-              </div>
-              <div className="px-6 pb-6 flex justify-end gap-3">
-                <button onClick={() => setShowModal(false)} className="px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 text-sm font-medium">Cancel</button>
-                <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-green-300 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
-                  {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Save size={16} />}
-                  {editId ? 'Update' : 'Create'}
-                </button>
-              </div>
+              ))}
+              <label className={`flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-t-full rounded-b-xl border-2 border-dashed text-center text-[12px] font-medium transition-colors ${
+                uploading ? 'border-ink/10 text-ink-muted' : 'border-green-300 text-green-800 hover:border-green-600 hover:bg-green-50'
+              }`}>
+                {uploading ? <Spinner className="h-5 w-5" /> : imageList.length ? <ImagePlus size={20} /> : <Upload size={20} />}
+                <span className="px-2">{uploading ? 'Uploading…' : imageList.length ? 'Add more' : 'Upload photos'}</span>
+                <input type="file" accept="image/*" multiple onChange={handleImageUpload} disabled={uploading} className="hidden" />
+              </label>
             </div>
-          </div>
-        )}
-      </main>
-    </div>
+            <p className="mt-2 text-[12px] text-ink-muted">Portrait (4:5) photos on a plain background look best. Up to 5 MB each.</p>
+            {uploadError && <p className="mt-1.5 text-[12px] text-clay">{uploadError}</p>}
+            <details className="mt-3">
+              <summary className="cursor-pointer text-[12px] text-ink-muted hover:text-ink">Or paste image URLs</summary>
+              <textarea value={form.images} onChange={e => setForm(f => ({ ...f, images: e.target.value }))}
+                rows={3} placeholder="https://…/image.jpg (one per line)" className="admin-input mt-2 resize-none font-mono text-xs" />
+            </details>
+          </section>
+
+          {/* Details */}
+          <section className="grid gap-5 sm:grid-cols-2">
+            <Field label="Name (English) *">
+              <input value={form.name_en} onChange={e => setForm(f => ({ ...f, name_en: e.target.value }))} placeholder="Triphala Churna" className="admin-input" />
+            </Field>
+            <Field label="Name (Hindi)">
+              <input value={form.name_hi} onChange={e => setForm(f => ({ ...f, name_hi: e.target.value }))} placeholder="त्रिफला चूर्ण" className="admin-input font-deva" />
+            </Field>
+            <Field label="Category">
+              <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className="admin-input">
+                {CATEGORIES.filter(c => c.value !== 'all').map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </Field>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Price ₹ *">
+                <input type="number" min={0} value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="299" className="admin-input" />
+              </Field>
+              <Field label="MRP ₹ *">
+                <input type="number" min={0} value={form.mrp} onChange={e => setForm(f => ({ ...f, mrp: e.target.value }))} placeholder="399" className="admin-input" />
+              </Field>
+              <Field label="Stock *">
+                <input type="number" min={0} value={form.stock} onChange={e => setForm(f => ({ ...f, stock: e.target.value }))} placeholder="50" className="admin-input" />
+              </Field>
+            </div>
+            <Field label="Description (English)" className="sm:col-span-2">
+              <textarea value={form.description_en} onChange={e => setForm(f => ({ ...f, description_en: e.target.value }))} rows={3} className="admin-input resize-none" />
+            </Field>
+            <Field label="Description (Hindi)" className="sm:col-span-2">
+              <textarea value={form.description_hi} onChange={e => setForm(f => ({ ...f, description_hi: e.target.value }))} rows={2} className="admin-input resize-none font-deva" />
+            </Field>
+            <Field label="Benefits" hint="One per line. Shown as a list on the product page." className="sm:col-span-2">
+              <textarea value={form.benefits} onChange={e => setForm(f => ({ ...f, benefits: e.target.value }))} rows={3} placeholder={'Supports digestion\nGentle daily detox'} className="admin-input resize-none" />
+            </Field>
+          </section>
+
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-ivory-200/60 px-5 py-4">
+            <span>
+              <span className="block text-sm font-semibold text-ink">Visible in store</span>
+              <span className="text-[12px] text-ink-muted">Hidden products stay saved but customers can’t see them.</span>
+            </span>
+            <span className="flex items-center gap-3">
+              <StatusBadge status={form.is_active ? 'active' : 'inactive'} />
+              <input type="checkbox" checked={form.is_active} onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))} className="h-5 w-5 accent-green-700" />
+            </span>
+          </label>
+        </div>
+      </Modal>
+    </AdminLayout>
   );
 }

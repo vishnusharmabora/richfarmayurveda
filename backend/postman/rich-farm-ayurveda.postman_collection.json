@@ -40,7 +40,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@richfarmauyurveda.com\",\n  \"password\": \"Admin@1234\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@richfarmayurveda.com\",\n  \"password\": \"Admin@1234\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
@@ -199,7 +199,7 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"settings\": {\n    \"store_name\": \"Rich Farm Auyurveda\",\n    \"free_delivery_min\": \"499\"\n  }\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"settings\": {\n    \"store_name\": \"Rich Farm Ayurveda\",\n    \"free_delivery_min\": \"499\"\n  }\n}" },
             "url": "{{baseUrl}}/api/settings"
           }
         }

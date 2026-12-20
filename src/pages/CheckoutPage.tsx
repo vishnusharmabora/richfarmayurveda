@@ -7,6 +7,8 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { Coupon, Order, Setting } from '../lib/types';
 import Footer from '../components/Footer';
+import SmartImage from '../components/SmartImage';
+import { BotanicalPanel } from '../components/brand/Botanical';
 
 const STATES = [
   'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat',
@@ -138,16 +140,17 @@ export default function CheckoutPage() {
 
   if (items.length === 0 || authLoading || !user) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center">
+      <div className="min-h-[70vh] py-16 flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-green-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-20 bg-gray-50">
+    <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="font-display text-3xl font-bold text-gray-800 mb-8">Checkout</h1>
+        <p className="eyebrow">Almost there</p>
+        <h1 className="mt-3 mb-10 font-display text-5xl font-light text-green-950">Checkout</h1>
 
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -277,7 +280,9 @@ export default function CheckoutPage() {
                 <div className="space-y-3 max-h-48 overflow-y-auto mb-4">
                   {items.map(({ product, qty }) => (
                     <div key={product.id} className="flex gap-3 items-center">
-                      <img src={product.images[0]} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+                      <div className="h-14 w-12 flex-shrink-0 overflow-hidden rounded-t-full rounded-b-lg bg-ivory-200">
+                        <SmartImage src={product.images[0]} alt="" className="h-full w-full object-cover" fallback={<BotanicalPanel tone="#33512E" />} />
+                      </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-gray-700 line-clamp-1">{product.name_en}</p>
                         <p className="text-xs text-gray-400">Qty: {qty}</p>

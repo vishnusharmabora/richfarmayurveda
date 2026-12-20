@@ -48,7 +48,7 @@ export default function OrderConfirmationPage() {
   }, [secondsLeft, orderId, navigate]);
 
   return (
-    <div className="min-h-screen pt-24 flex items-center justify-center px-4 bg-gradient-to-b from-green-50 to-white">
+    <div className="min-h-[70vh] py-16 flex items-center justify-center px-4">
       <div className="max-w-lg w-full text-center animate-slide-up">
         {/* Animated success checkmark */}
         <div className="relative inline-flex items-center justify-center mb-6 w-32 h-32">
@@ -90,9 +90,9 @@ export default function OrderConfirmationPage() {
           </svg>
         </div>
 
-        <h1 className="font-display text-4xl font-bold text-gray-800 mb-2">Payment Successful!</h1>
+        <h1 className="font-display text-5xl font-light text-green-950 mb-2">Payment Successful!</h1>
         {state?.customerName && (
-          <p className="text-gray-500 text-lg mb-6">Thank you, {state.customerName}! 🌿</p>
+          <p className="text-gray-500 text-lg mb-6">Thank you, {state.customerName}.</p>
         )}
 
         {/* Order ID box */}
@@ -109,7 +109,7 @@ export default function OrderConfirmationPage() {
             </button>
           </div>
           <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left">
-            <p className="text-amber-700 text-sm font-semibold">⚠️ Save this Order ID</p>
+            <p className="text-amber-700 text-sm font-semibold">Save this Order ID</p>
             <p className="text-amber-600 text-xs mt-1">You'll need this to track your order status. Keep it safe!</p>
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function OrderConfirmationPage() {
 
         {/* Payment confirmation */}
         <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-8 text-left">
-          <p className="text-sm font-semibold text-blue-800 mb-1">✅ Payment Received</p>
+          <p className="text-sm font-semibold text-blue-800 mb-1">Payment received</p>
           <p className="text-xs text-blue-600">
             Your payment via Razorpay was successful. We'll start preparing your order right away.
           </p>
