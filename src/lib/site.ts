@@ -3,9 +3,9 @@
 export const SITE = {
   name: 'Rich Farm Ayurveda',
   // TODO: confirm the real phone, email and address before launch.
-  phone: '+91 98765 43210',
+  phone: '+91 70145 61194',
   email: 'support@richfarmayurveda.com',
-  address: 'Rich Farm, Natural Valley, Uttarakhand, India',
+  address: 'Rich Farm, Natural Valley, Kalwar, Jaipur, Rajasthan, India, 303706',
   freeDeliveryMin: 499,
   coupon: { code: 'AYUR15', text: '15% off orders above ₹299' },
   // Add full profile URLs to show the icons in the footer. Empty values are hidden.
